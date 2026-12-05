@@ -1,0 +1,599 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#17253c">
+<title>Универсальные алгоритмы машины Тьюринга</title>
+<style>
+:root{color-scheme:light;--bg:#f3f5f8;--paper:#fff;--soft:#f6f8fb;--ink:#1b2638;--muted:#657086;--line:#dfe4ec;--accent:#4356d8;--accent-soft:#eceefe;--green:#147558;--green-soft:#e8f6f0;--red:#bd4051;--red-soft:#fff0f2;--amber:#8b5a0b;--amber-soft:#fff5df;--mono:"JetBrains Mono","Cascadia Code",Consolas,monospace;--sans:Inter,Manrope,system-ui,-apple-system,"Segoe UI",sans-serif}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#10141d;--paper:#191f2b;--soft:#202736;--ink:#edf1f8;--muted:#a1abc0;--line:#30394a;--accent:#9ba4ff;--accent-soft:#292d50;--green:#72d0ab;--green-soft:#19372f;--red:#ff9aa6;--red-soft:#3b252d;--amber:#e8ba68;--amber-soft:#382f20}
+*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:82px}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.62 var(--sans)}button,input,select{font:inherit}button{cursor:pointer}a{color:var(--accent);text-decoration:none}a:hover{text-decoration:underline}code,pre,.mono{font-family:var(--mono)}code{padding:.08em .35em;border:1px solid var(--line);border-radius:5px;background:var(--soft);font-size:.9em}pre{margin:10px 0 0;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:var(--soft);overflow:auto;font-size:12px;line-height:1.75;white-space:pre-wrap}h1,h2,h3{margin:0;line-height:1.25;letter-spacing:-.025em}h1{font-size:clamp(30px,4vw,48px);max-width:18ch}h2{font-size:25px}h3{font-size:17px}p{margin:8px 0}[hidden]{display:none!important}:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.topbar{position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:14px;min-height:66px;padding:10px max(18px,calc((100vw - 1440px)/2));background:#17253c;color:#f7f9fd;box-shadow:0 1px 0 rgba(255,255,255,.08)}.brand{display:flex;align-items:center;gap:11px;margin-right:auto}.brand-mark{display:flex;gap:3px;padding:7px;border:1px solid #44506a;border-radius:9px}.brand-mark i{width:7px;height:15px;background:#69758f}.brand-mark i:nth-child(2){background:#9ba4ff}.brand b{display:block;font-size:13px;letter-spacing:.09em}.brand small{display:block;color:#aeb8cd;font-size:11px}.top-actions{display:flex;gap:7px}.btn{border:1px solid var(--line);border-radius:9px;padding:8px 12px;background:var(--paper);color:var(--ink);font-weight:650;font-size:12px}.btn:hover{border-color:var(--accent);color:var(--accent)}.btn.primary{border-color:var(--accent);background:var(--accent);color:#fff}.topbar .btn{border-color:#44506a;background:transparent;color:#e9edf6}.topbar .btn:hover{background:#25344e;color:#fff}.btn[disabled]{opacity:.5;cursor:wait}
+.hero{max-width:1400px;margin:0 auto;padding:42px 28px 30px}.eyebrow{font:700 11px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}.hero p{max-width:75ch;color:var(--muted);font-size:16px}.badges{display:flex;flex-wrap:wrap;gap:7px;margin-top:18px}.badge{display:inline-flex;align-items:center;gap:6px;padding:5px 9px;border:1px solid var(--line);border-radius:999px;background:var(--paper);color:var(--muted);font:600 11px var(--mono)}.badge.ok{border-color:transparent;background:var(--green-soft);color:var(--green)}
+.layout{display:grid;grid-template-columns:230px minmax(0,1fr);gap:24px;max-width:1400px;margin:0 auto;padding:0 28px 60px}.sidebar{position:sticky;top:84px;align-self:start;max-height:calc(100vh - 104px);overflow:auto}.search{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--paper);color:var(--ink);outline:0;font-size:12px}.search:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}.nav-label{margin:18px 10px 5px;color:var(--muted);font:700 9px var(--mono);text-transform:uppercase;letter-spacing:.08em}.sidebar a{display:block;padding:6px 10px;border-radius:7px;color:var(--muted);font-size:12px}.sidebar a:hover{background:var(--accent-soft);color:var(--accent);text-decoration:none}.side-note{margin:18px 5px 0;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--paper);color:var(--muted);font-size:11px}.content{display:flex;flex-direction:column;gap:20px;min-width:0}.card{padding:24px;border:1px solid var(--line);border-radius:16px;background:var(--paper);box-shadow:0 10px 30px -28px rgba(20,30,50,.45)}.section-head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin-bottom:14px}.section-head p{max-width:74ch;color:var(--muted);font-size:13px}.section-no{font:700 10px var(--mono);color:var(--accent);letter-spacing:.08em;margin-bottom:5px}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.grid.three{grid-template-columns:repeat(3,minmax(0,1fr))}.algorithm,.generator{scroll-margin-top:82px}.algorithm{padding:17px;border:1px solid var(--line);border-radius:12px;background:var(--soft)}.algorithm h3{margin-bottom:7px}.algorithm p,.algorithm li{color:var(--muted);font-size:12px}.algorithm ul{margin:8px 0 0;padding-left:19px}.tag{display:inline-block;margin:0 4px 4px 0;padding:2px 7px;border-radius:5px;background:var(--accent-soft);color:var(--accent);font:600 10px var(--mono)}.idea{border-left:3px solid var(--accent);padding:8px 12px;margin:10px 0;background:var(--accent-soft);font-size:12px}.invariant{border-left-color:var(--green);background:var(--green-soft)}.warning{border-left-color:var(--amber);background:var(--amber-soft)}
+.steps{counter-reset:item;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:14px 0 0;padding:0;list-style:none}.steps li{position:relative;padding:13px 14px 13px 48px;border:1px solid var(--line);border-radius:11px;background:var(--soft);font-size:12px}.steps li::before{counter-increment:item;content:counter(item);position:absolute;left:13px;top:13px;display:grid;place-items:center;width:24px;height:24px;border-radius:7px;background:var(--accent-soft);color:var(--accent);font:700 11px var(--mono)}.steps b{display:block;margin-bottom:3px}.steps span{color:var(--muted)}
+.table-wrap{overflow:auto;border:1px solid var(--line);border-radius:10px}.choice-table,.rules{width:100%;border-collapse:collapse;font-size:12px}.choice-table th,.choice-table td,.rules th,.rules td{padding:9px 11px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}.choice-table tr:last-child td,.rules tr:last-child td{border-bottom:0}.choice-table th,.rules th{background:var(--soft);color:var(--muted);font:700 9px var(--mono);text-transform:uppercase;letter-spacing:.05em}.choice-table td:first-child{font-weight:700;white-space:nowrap}.choice-table td:nth-child(2){min-width:230px}.rules{font-family:var(--mono);font-size:11px}.rules td{padding:6px 9px;white-space:nowrap}.rules td:first-child{color:var(--muted)}.q{color:var(--accent);font-weight:700}
+.generator{padding:22px;border:1px solid var(--line);border-radius:14px;background:var(--paper)}.generator+.generator{margin-top:12px}.generator-top{display:grid;grid-template-columns:minmax(0,1fr) minmax(280px,.7fr);gap:20px}.generator-description p{color:var(--muted);font-size:12px}.generator-meta{display:flex;flex-wrap:wrap;gap:5px;margin-top:10px}.controls{display:flex;flex-wrap:wrap;gap:9px;align-items:end;padding:13px;border:1px solid var(--line);border-radius:11px;background:var(--soft)}.field{display:flex;flex-direction:column;gap:4px;color:var(--muted);font-size:10px;font-weight:700}.field input,.field select{min-width:90px;padding:7px 9px;border:1px solid var(--line);border-radius:8px;background:var(--paper);color:var(--ink);font:12px var(--mono);outline:0}.field input:focus,.field select:focus{border-color:var(--accent)}.generated{margin-top:14px}.generated summary{cursor:pointer;font-weight:700;font-size:12px}.generated-toolbar{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:10px 0}.generated-stats{margin-right:auto;color:var(--muted);font:11px var(--mono)}.generator-error{margin-top:10px;padding:9px 11px;border-radius:8px;background:var(--red-soft);color:var(--red);font-size:12px}
+.checklist{margin:10px 0 0;padding-left:22px}.checklist li{margin:6px 0}.checklist li::marker{color:var(--accent);font-family:var(--mono)}.test-panel{display:flex;align-items:center;flex-wrap:wrap;gap:12px;padding:15px;border:1px solid var(--line);border-radius:11px;background:var(--soft)}.test-status{flex:1;min-width:220px}.test-status b{display:block}.test-status span{color:var(--muted);font-size:12px}.test-progress{width:100%;height:5px;border-radius:5px;background:var(--line);overflow:hidden}.test-progress i{display:block;width:0;height:100%;background:var(--accent);transition:width .15s}.test-results{margin-top:12px;font:11px/1.7 var(--mono)}.test-family{display:flex;justify-content:space-between;gap:15px;padding:5px 9px;border-bottom:1px solid var(--line)}.test-family.ok{color:var(--green)}.test-family.bad{color:var(--red)}.empty-search{padding:25px;text-align:center;color:var(--muted)}.footer{color:var(--muted);font-size:11px;text-align:center;padding:10px 20px 35px}
+@media(max-width:1050px){.layout{grid-template-columns:190px minmax(0,1fr);padding-left:18px;padding-right:18px}.grid.three{grid-template-columns:repeat(2,minmax(0,1fr))}.generator-top{grid-template-columns:1fr}.hero{padding-left:20px;padding-right:20px}}
+@media(max-width:760px){.topbar{position:static;flex-wrap:wrap}.brand small{display:none}.top-actions{width:100%}.top-actions .btn{flex:1}.layout{grid-template-columns:1fr;padding:0 12px 40px}.sidebar{position:static;max-height:none}.sidebar nav,.side-note{display:none}.hero{padding:26px 16px 20px}.hero p{font-size:14px}.grid,.grid.three,.steps{grid-template-columns:1fr}.card,.generator{padding:18px}.choice-table{min-width:650px}.generator-top{gap:12px}.controls{align-items:stretch}.field{flex:1}.field input,.field select{width:100%}.controls .btn{width:100%}h2{font-size:22px}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
+@page{size:A4;margin:14mm}
+@media print{:root{color-scheme:light;--paper:#fff;--soft:#fff;--ink:#000;--muted:#333;--line:#bbb;--accent:#000;--accent-soft:#eee;--green:#000;--green-soft:#eee;--amber:#000;--amber-soft:#eee}body{background:#fff;font-size:10pt;line-height:1.4}.topbar,.sidebar,.top-actions,.controls,.generated-toolbar,.test-panel,.badges,.footer{display:none!important}.hero{padding:0 0 12px}.hero h1{font-size:25pt;max-width:none}.hero p{font-size:10pt;color:#333}.layout{display:block;padding:0;max-width:none}.content{gap:10px}.card,.generator{box-shadow:none;border-color:#aaa;border-radius:0;padding:12px;margin:0}.section-head{margin-bottom:8px}.grid,.grid.three{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.algorithm{break-inside:avoid;padding:9px}.generator{break-inside:auto}.generator-top{display:block}.generator-description p{font-size:9pt}pre{white-space:pre-wrap;font-size:8pt;padding:7px}.choice-table,.rules{font-size:8pt}.choice-table th,.choice-table td{padding:5px}.rules td{padding:3px 6px}.generated{display:block!important}.generated>summary{display:none}.generated:not([open])>*:not(summary){display:block!important}.section-no,.eyebrow{color:#000}a{color:#000}.test-results{display:none}}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span><div><b>TURING / CONDENSED NOTES</b><small>Универсальные конструкции, а не готовые ответы</small></div></div>
+  <div class="top-actions"><button class="btn" id="bTheme">Тёмная тема</button><button class="btn" id="bPrint">Печать / PDF</button></div>
+</header>
+<section class="hero">
+  <div class="eyebrow">Машина Тьюринга · конспект для самостоятельного построения</div>
+  <h1>Универсальные алгоритмы и приёмы</h1>
+  <p>Как перейти от формулировки к таблице команд: распознать тип преобразования, выбрать инвариант, собрать машину из стандартных блоков и доказать остановку. Ниже — общие схемы для слов, унарных и позиционных чисел.</p>
+  <div class="badges"><span class="badge">10 параметризованных конструкций</span><span class="badge">любой алфавит / основание 2–10</span><span class="badge ok" id="verifiedBadge">встроенная переборная проверка</span><span class="badge">работает offline</span></div>
+</section>
+<div class="layout">
+  <aside class="sidebar">
+    <input class="search" id="search" type="search" placeholder="Найти приём…" aria-label="Поиск по конспекту">
+    <nav aria-label="Содержание">
+      <div class="nav-label">Метод</div><a href="#method">Разбор любой задачи</a><a href="#selector">Выбор алгоритма</a><a href="#notation">Обозначения</a>
+      <div class="nav-label">Строительные блоки</div><a href="#primitives">Базовые приёмы</a><a href="#proof">Корректность и остановка</a>
+      <div class="nav-label">Таблицы команд</div><a href="#generators">Генераторы схем</a><a href="#verification">Проверка генераторов</a>
+    </nav>
+    <div class="side-note">Сначала записывайте алгоритм словами и инвариант. Таблица команд — последний шаг, а не начало решения.</div>
+  </aside>
+  <main class="content">
+    <section class="card" id="method">
+      <div class="section-head"><div><div class="section-no">01 / МЕТОД</div><h2>Как решать незнакомую задачу</h2><p>Один порядок рассуждения подходит и для преобразования слов, и для вычисления функций.</p></div></div>
+      <ol class="steps">
+        <li><b>Зафиксируйте кодировку</b><span>Алфавит, пустой символ λ, разделитель аргументов, положение головки, представление нуля и ведущих нулей.</span></li>
+        <li><b>Опишите результат точно</b><span>Что должно остаться на ленте? Можно ли оставить метки? Где должна остановиться головка?</span></li>
+        <li><b>Разбейте работу на фазы</b><span>Например: найти конец → обработать → вернуться → очистить. Каждая фаза получает своё состояние.</span></li>
+        <li><b>Выберите память</b><span>Символ, перенос, чётность и номер фазы хранятся в состоянии. Робот помнит только состояние.</span></li>
+        <li><b>Запишите инвариант</b><span>Что остаётся истинным перед каждым повтором цикла? Например: «слева исходные символы, справа уже готовый результат».</span></li>
+        <li><b>Назначьте метки вместо дырок</b><span>В середине слова не стирайте символ: заменяйте его специальной меткой, иначе λ будет ошибочно означать конец.</span></li>
+        <li><b>Докажите прогресс</b><span>Каждый большой цикл должен уменьшать число непомеченных символов, значение аргумента или длину обрабатываемой части.</span></li>
+        <li><b>Определите поведение вне области</b><span>Если функция не определена, нужен явный бесконечный цикл. Отсутствие команды — зависание, а не корректный цикл.</span></li>
+      </ol>
+    </section>
+
+    <section class="card" id="selector">
+      <div class="section-head"><div><div class="section-no">02 / ВЫБОР</div><h2>Какой приём подходит</h2><p>Ищите не похожую формулировку, структуру преобразования.</p></div></div>
+      <div class="table-wrap"><table class="choice-table"><thead><tr><th>Что требуется</th><th>Основная конструкция</th><th>Что обеспечивает остановку</th></tr></thead><tbody>
+        <tr><td>Заменить / посчитать символы</td><td>Один проход; счёт или чётность хранится в состоянии</td><td>Головка дошла до λ справа</td></tr>
+        <tr><td>Добавить или удалить с края</td><td>Проход к границе, запись или стирание, остановка</td><td>Каждый проход приближается к λ</td></tr>
+        <tr><td>Вставить в начало / удалить из середины</td><td>Сдвиг слова; прочитанный символ переносится в состоянии</td><td>Осталось конечное число клеток для сдвига</td></tr>
+        <tr><td>Копировать / перевернуть / сгруппировать</td><td>Челнок: метка на источнике → перенос → возврат</td><td>Число непомеченных символов уменьшается</td></tr>
+        <tr><td>Отсортировать конечный алфавит</td><td>Пузырьковый обмен инверсий; предыдущий символ в состоянии</td><td>Каждый обмен уменьшает число инверсий</td></tr>
+        <tr><td>Унарные +, −, ×k, ÷k</td><td>Попарное стирание или группы по k палочек</td><td>На каждом цикле исчезает хотя бы одна палочка</td></tr>
+        <tr><td>b-ичное +K / ×K</td><td>Обработка справа налево; перенос в состоянии</td><td>Один разряд обрабатывается за проход</td></tr>
+        <tr><td>b-ичное −1</td><td>Заём справа налево; затем удаление ведущего нуля</td><td>Заём заканчивается на ненулевой цифре</td></tr>
+        <tr><td>Два b-ичных числа: +, −, ×</td><td>Повторять «уменьшить один аргумент» и выполнять обратную операцию с другим</td><td>Натуральный аргумент-счётчик уменьшается</td></tr>
+        <tr><td>Сравнить b-ичные числа</td><td>Сначала длины без ведущих нулей, при равенстве — лексикографически</td><td>Каждая пара сравнивается один раз</td></tr>
+        <tr><td>Частичная функция</td><td>Ветка определённости + явный цикл q, a → q, a, S</td><td>На определённых входах отдельный мера прогресса</td></tr>
+      </tbody></table></div>
+    </section>
+
+    <section class="card algorithm" id="notation">
+      <div class="section-head"><div><div class="section-no">03 / ЗАПИСЬ</div><h2>Обозначения и конфигурации</h2></div></div>
+      <div class="grid">
+        <div><h3>Команда</h3><pre>q, a → q′, b, X</pre><p><b>q</b> — текущее состояние, <b>a</b> — читаемый символ, <b>q′</b> — новое состояние, <b>b</b> — записываемый символ. <b>L/R/S</b> — влево, вправо, на месте.</p><p><code>q0</code> — остановка. Начало обычно <code>q1</code>. Пустая клетка в таблице обозначается <code>λ</code>, в машине ниже хранится как <code>_</code>.</p></div>
+        <div><h3>Конфигурация</h3><pre>λ 1 q₂ 0 1 λ  ⊢  λ 1 1 q₂ 1 λ</pre><p>Состояние ставится <b>непосредственно перед клеткой под головкой</b>. Знак ⊢ соединяет последовательные конфигурации.</p><p>Для проверки запишите сначала текущую команду, затем три изменения: новый символ, новая позиция головки, новое состояние.</p></div>
+      </div>
+    </section>
+
+    <section class="card" id="primitives">
+      <div class="section-head"><div><div class="section-no">04 / БИБЛИОТЕКА</div><h2>Базовые приёмы</h2><p>Эти блоки соединяются в решения произвольных задач. Символы a, b, c и состояния q здесь — переменные схемы.</p></div></div>
+      <div class="grid three">
+        <article class="algorithm" data-search="проход лента конец начало граница сканирование"><h3>1. Проход до границы</h3><span class="tag">основа фаз</span><pre>q, a → q, a, R   для каждого a∈Σ
+q, λ → q′, λ, L  // конец справа</pre><p>Для возврата в начало аналогично движение L до λ и затем один шаг R. Не меняйте символы при сканировании.</p></article>
+        <article class="algorithm" data-search="замена отображение символов проход инверсия"><h3>2. Посимвольное преобразование</h3><span class="tag">один проход</span><pre>q, a → q, f(a), R  для каждого a∈Σ
+q, λ → q0, λ, S</pre><p>Работает для любой функции f:Σ→Σ. Если результат зависит от позиции или чётности, добавьте состояния.</p></article>
+        <article class="algorithm" data-search="память состояние чётность счётчик несу символ"><h3>3. Память в состоянии</h3><span class="tag">ключевой принцип</span><pre>qstart, 0 → qнесу0, 0, R
+qstart, 1 → qнесу1, 1, R</pre><p>Состояниями кодируйте конечную информацию: прочитанный символ, перенос, остаток, номер шага. Бесконечный счётчик храните на ленте.</p></article>
+        <article class="algorithm" data-search="дописать удалить последний символ край стирание"><h3>4. Операция на краю</h3><span class="tag">без меток</span><pre>qищем, a → qищем, a, R
+qищем, λ → qдействие, λ, L</pre><p>На последней клетке можно записать новый символ или стереть старый. Стирание на краю не создаёт внутренней дырки.</p></article>
+        <article class="algorithm" data-search="сдвиг вставка начало удаление середина несу"><h3>5. Сдвиг слова</h3><span class="tag">вставка / удаление</span><div class="idea">Прочитать текущий символ → записать принесённый → запомнить прочитанный → сдвинуться в направлении переноса.</div><p>Сдвиг вправо вставляет символ слева. Сдвиг влево убирает разделитель или клетку. В конце положите последний переносимый символ и остановитесь.</p></article>
+        <article class="algorithm" data-search="метка челнок копирование реверс перенос источник результат"><h3>6. Челнок с метками</h3><span class="tag">копия / реверс / обмен</span><div class="idea">Найти необработанный символ → поставить метку → нести его значение в состоянии → дописать результат → вернуться к границе.</div><p>После завершения обязательно восстановите или сотрите метки и удалите вспомогательные разделители.</p></article>
+        <article class="algorithm" data-search="унарный палочки группа сложение вычитание деление умножение"><h3>7. Унарная арифметика</h3><span class="tag">палочки</span><p>Сложение — объединить блоки и скорректировать кодировку. Вычитание — попарно стирать палочки аргументов. ×k — для каждой исходной группы дописывать k результатов. ÷k — брать группу из k и дописывать одну.</p><p>Если деление или вычитание невозможно, переходите в явный цикл, если этого требует область определения.</p></article>
+        <article class="algorithm" data-search="перенос заём разряд сложение умножение константа основание"><h3>8. Перенос и заём</h3><span class="tag">позиционные числа</span><pre>v = digit × K + carry
+write = v mod b
+nextCarry = floor(v / b)</pre><p>Для +K используйте <code>v=digit+carry</code>. Для −1 ноль превращается в b−1 и заём продолжается; ненулевая цифра уменьшается и завершает заём.</p></article>
+        <article class="algorithm" data-search="сортировка пузырёк инверсия предыдущий символ"><h3>9. Сортировка инверсиями</h3><span class="tag">конечный порядок</span><p>Помните предыдущий символ состоянием. При паре «больший, меньший» запишите больший в текущую клетку, вернитесь на одну клетку и запишите меньший. Затем начните новый проход.</p><div class="idea invariant">Инвариант: слово — перестановка исходного. Мера: число инверсий строго уменьшается.</div></article>
+        <article class="algorithm" data-search="сравнение длина лексикографический знак равенство числа"><h3>10. Сравнение чисел</h3><span class="tag">длина + лексикографика</span><p>У нормализованных позиционных чисел сначала сравните длины попарной разметкой. При равенстве восстановите цифры и сравнивайте пары слева направо до первого различия.</p><p>Для унарных чисел достаточно попарной разметки: у большего числа остались непомеченные палочки.</p></article>
+        <article class="algorithm" data-search="композиция подпрограмма фазы разделители очистка мусор"><h3>11. Композиция машин</h3><span class="tag">сложные алгоритмы</span><p>Соединяйте блоки через уникальные состояния: конец одного блока — старт следующего. Рабочие области разделяйте специальными символами #, $, *.</p><div class="idea warning">Очистка — отдельная фаза. Правильное значение среди служебного мусора ещё не является правильным ответом.</div></article>
+        <article class="algorithm" data-search="вечный цикл частичная функция не определена остановка зависание"><h3>12. Неопределённость</h3><span class="tag">явный цикл</span><pre>qloop, a → qloop, a, S</pre><p>Добавьте такую команду для каждого символа, который может встретиться в ветке неопределённости. Самоповтор конфигурации доказывает бесконечную работу.</p><p>Отсутствие команды означает аварийное зависание и не заменяет цикл.</p></article>
+        <article class="algorithm" data-search="функция кодировка n+1 единицы аргументы композиция"><h3>13. Функции в кодировке n+1</h3><span class="tag">0 = 1 единица</span><p>Число n записано блоком из n+1 единиц, аргументы разделены *. Сначала выведите <b>баланс длин</b>: сколько единиц уже на ленте и сколько должно остаться у результата.</p><div class="idea">Для композиции сначала вычисляйте вспомогательный аргумент в отдельной области, затем применяйте следующий алгоритм. Не смешивайте служебную и итоговую кодировки.</div></article>
+        <article class="algorithm" data-search="деление остаток нод повторное вычитание степень общий алгоритм"><h3>14. Деление, остаток, НОД, степень</h3><span class="tag">повторная операция</span><p><b>Частное:</b> вычитайте делитель, пока возможно, и после каждого успешного вычитания добавляйте единицу к счётчику. Остаток — то, что осталось от делимого.</p><p><b>НОД:</b> повторяйте вычитание меньшего из большего с веткой сравнения. <b>Степень:</b> вложенный цикл «умножить текущий результат на основание» с отдельным счётчиком показателя.</p></article>
+        <article class="algorithm" data-search="ветвление условие вложенный цикл сравнение состояния"><h3>15. Ветвление и вложенные циклы</h3><span class="tag">сложные функции</span><p>Блок сравнения должен заканчиваться в одном из разных состояний. Каждое состояние запускает свою ветку; перед вычислением ветки восстановите помеченные данные или явно используйте их новое представление.</p><p>Для вложенных циклов мера прогресса — пара счётчиков: внутренний обнуляется только после завершения его фазы, внешний затем уменьшается.</p></article>
+        <article class="algorithm" data-search="перевод система счисления унарная позиционная представление"><h3>16. Перевод между представлениями</h3><span class="tag">два счётчика</span><p><b>Позиционное → унарное:</b> повторяйте «вычесть 1 из исходного числа и дописать одну палочку», пока число не станет нулём; затем сотрите его.</p><p><b>Унарное → позиционное:</b> наоборот, уменьшайте унарный счётчик и прибавляйте 1 к позиционному результату. Это универсальный способ соединить арифметику разных кодировок.</p></article>
+      </div>
+    </section>
+
+    <section class="card" id="generators">
+      <div class="section-head"><div><div class="section-no">05 / ШАБЛОНЫ</div><h2>Генераторы общих таблиц команд</h2><p>Задайте параметры — получите полную машину для целого семейства входов. Это не подбор готового ответа: каждая таблица строится из описанного выше универсального алгоритма.</p></div></div>
+      <div id="generatorList"></div>
+    </section>
+
+    <section class="card" id="proof">
+      <div class="section-head"><div><div class="section-no">06 / ДОКАЗАТЕЛЬСТВО</div><h2>Как проверить собственное решение</h2></div></div>
+      <div class="grid">
+        <div><h3>Четыре обязательных пункта</h3><ol class="checklist"><li><b>Начало:</b> инвариант выполняется на исходной ленте.</li><li><b>Сохранение:</b> каждая команда цикла сохраняет инвариант.</li><li><b>Завершение:</b> выбранная целочисленная мера неотрицательна и уменьшается.</li><li><b>Результат:</b> из инварианта и условия выхода следует требуемая лента.</li></ol></div>
+        <div><h3>Типовые ошибки</h3><ul class="checklist"><li>Для одной пары «состояние, символ» заданы две разные команды.</li><li>Нет команды на λ после движения в новую сторону.</li><li>Символ стёрт в середине, и λ разрывает слово.</li><li>Нет выхода в q0 или цикл ничего не меняет.</li><li>Остались метки, разделители, ведущие нули или лишние крайние символы.</li><li>На входе вне области функция остановилась вместо бесконечной работы.</li></ul></div>
+      </div>
+    </section>
+
+    <section class="card" id="verification">
+      <div class="section-head"><div><div class="section-no">07 / САМОПРОВЕРКА</div><h2>Переборная проверка генераторов</h2><p>Каждая сгенерированная машина сравнивается с независимой математической функцией: разные основания, константы, алфавиты, длины слов и пары аргументов. Проверяются итоговая лента и остановка.</p></div></div>
+      <div class="test-panel"><div class="test-status"><b id="testTitle">Проверка ещё не запущена</b><span id="testSubtitle">Можно запустить вручную; таблицы генерируются заново из общих схем.</span></div><button class="btn primary" id="bTest">Проверить все алгоритмы</button><div class="test-progress"><i id="testBar"></i></div></div>
+      <div class="test-results" id="testResults"></div>
+    </section>
+    <div class="empty-search" id="emptySearch" hidden>По запросу ничего не найдено.</div>
+  </main>
+</div>
+<footer class="footer">Автономный конспект · без внешних библиотек и сети · для печати используйте кнопку «Печать / PDF»</footer>
+<script>
+const M = (() => {
+  const B = '_';
+
+  function Builder(alphabet) {
+    this.alphabet = alphabet;
+    this.names = [];
+    this.rules = [];
+    this.q('start');
+  }
+  Builder.prototype.q = function(name) {
+    if (name !== 'HALT' && !this.names.includes(name)) this.names.push(name);
+    return name;
+  };
+  Builder.prototype.r = function(from, read, to, write = read, move = 'S') {
+    this.q(from); this.q(to);
+    this.rules.push([from, read, to, write, move]);
+  };
+  Builder.prototype.same = function(from, reads, to, move) {
+    [...reads].forEach(a => this.r(from, a, to, a, move));
+  };
+  Builder.prototype.finish = function() {
+    const ids = new Map(this.names.map((name, i) => [name, 'q' + (i + 1)]));
+    return {
+      alphabet: this.alphabet,
+      states: this.names.map(name => ids.get(name)),
+      solution: this.rules.map(r => [ids.get(r[0]), r[1], r[2] === 'HALT' ? 'q0' : ids.get(r[2]), r[3], r[4]])
+    };
+  };
+
+  const digits = base => Array.from({length: base}, (_, i) => String(i)).join('');
+  const valueOf = (word, base) => [...word].reduce((n, d) => n * base + Number(d), 0);
+  const inBase = (n, base) => n.toString(base);
+
+  function constantMachine(base, operation, amount) {
+    const d = digits(base), last = d[base - 1];
+    const b = new Builder(B + d);
+    b.same('start', d, 'start', 'R');
+    if (operation === 'sub') {
+      b.r('start', B, 'borrow', B, 'L');
+      b.r('borrow', '0', 'borrow', last, 'L');
+      for (let i = 1; i < base; i++) b.r('borrow', String(i), 'checkLeft', String(i - 1), 'L');
+      b.same('checkLeft', d, 'HALT', 'S');
+      b.r('checkLeft', B, 'first', B, 'R');
+      b.r('first', '0', 'hasRight', '0', 'R');
+      for (let i = 1; i < base; i++) b.r('first', String(i), 'HALT', String(i), 'S');
+      b.same('hasRight', d, 'eraseFirst', 'L');
+      b.r('hasRight', B, 'HALT', B, 'S');
+      b.r('eraseFirst', '0', 'HALT', B, 'S');
+      return b.finish();
+    }
+    const initial = operation === 'add' ? amount : 0;
+    b.r('start', B, 'carry' + initial, B, 'L');
+    const maxCarry = operation === 'add' ? amount : amount - 1;
+    for (let carry = 0; carry <= maxCarry; carry++) {
+      for (let i = 0; i < base; i++) {
+        const v = operation === 'add' ? i + carry : i * amount + carry;
+        b.r('carry' + carry, String(i), 'carry' + Math.floor(v / base), String(v % base), 'L');
+      }
+      if (!carry) b.r('carry0', B, 'HALT', B, 'S');
+      else b.r('carry' + carry, B, 'carry' + Math.floor(carry / base), String(carry % base), 'L');
+    }
+    return b.finish();
+  }
+
+  function reverseMachine(symbols) {
+    const b = new Builder(B + symbols + '#x');
+    b.same('start', symbols, 'start', 'R');
+    b.r('start', B, 'take', '#', 'L');
+    b.r('take', 'x', 'take', 'x', 'L');
+    for (const a of symbols) {
+      b.r('take', a, 'carry' + a, 'x', 'R');
+      b.same('carry' + a, symbols + 'x#', 'carry' + a, 'R');
+      b.r('carry' + a, B, 'return', a, 'L');
+    }
+    b.r('take', B, 'clean', B, 'R');
+    b.same('return', symbols, 'return', 'L');
+    b.r('return', '#', 'take', '#', 'L');
+    b.r('clean', 'x', 'clean', B, 'R');
+    b.r('clean', '#', 'HALT', B, 'R');
+    return b.finish();
+  }
+
+  function sortMachine(symbols) {
+    const b = new Builder(B + symbols);
+    for (let i = 0; i < symbols.length; i++) {
+      const previous = 'previous' + symbols[i];
+      for (let j = 0; j < symbols.length; j++) {
+        const current = symbols[j];
+        if (j >= i) b.r(previous, current, 'previous' + current, current, 'R');
+        else {
+          b.r(previous, current, 'put' + current, symbols[i], 'L');
+          b.r('put' + current, symbols[i], 'home', current, 'L');
+        }
+      }
+      b.r(previous, B, 'stopHome', B, 'L');
+    }
+    b.same('start', symbols, 'previous' + symbols[0], 'S');
+    b.r('start', B, 'stopHome', B, 'L');
+    b.same('home', symbols, 'home', 'L');
+    b.r('home', B, 'previous' + symbols[0], B, 'R');
+    b.same('stopHome', symbols, 'stopHome', 'L');
+    b.r('stopHome', B, 'HALT', B, 'R');
+    return b.finish();
+  }
+
+  function unaryGroupMachine(group, output) {
+    const b = new Builder(B + '|#x');
+    b.same('start', '|', 'start', 'R');
+    b.r('start', B, 'take1', '#', 'L');
+    b.r('take1', 'x', 'take1', 'x', 'L');
+    b.r('take1', B, 'clean', B, 'R');
+    for (let i = 1; i <= group; i++) {
+      b.r('take' + i, '|', i === group ? 'append1' : 'take' + (i + 1), 'x', i === group ? 'R' : 'L');
+    }
+    for (let i = 1; i <= output; i++) {
+      b.same('append' + i, '|x#', 'append' + i, 'R');
+      b.r('append' + i, B, i === output ? 'return' : 'append' + (i + 1), '|', i === output ? 'L' : 'R');
+    }
+    b.same('return', '|', 'return', 'L');
+    b.r('return', '#', 'take1', '#', 'L');
+    b.r('clean', 'x', 'clean', B, 'R');
+    b.r('clean', '#', 'HALT', B, 'R');
+    return b.finish();
+  }
+
+  function compareMachine(symbols, mode) {
+    const marks = symbols === '|' ? {'|': 'x'} : Object.fromEntries([...symbols].map((a, i) => [a, String.fromCharCode(97 + i)]));
+    const marked = Object.values(marks).join('');
+    const b = new Builder(B + symbols + marked + '*' + (mode === 'sign' ? '<>=' : '#$'));
+    b.same('start', symbols, 'start', 'R');
+    b.r('start', '*', 'takeA', '*', 'L');
+    b.same('takeA', marked, 'takeA', 'L');
+    for (const a of symbols) b.r('takeA', a, 'crossA', marks[a], 'R');
+    b.r('takeA', B, 'checkLeftEmpty', B, 'R');
+    b.same('crossA', symbols + marked, 'crossA', 'R');
+    b.r('crossA', '*', 'takeB', '*', 'R');
+    b.same('takeB', marked, 'takeB', 'R');
+    for (const a of symbols) b.r('takeB', a, 'returnStar', marks[a], 'L');
+    b.r('takeB', B, 'gtHome', B, 'L');
+    b.same('returnStar', symbols + marked, 'returnStar', 'L');
+    b.r('returnStar', '*', 'takeA', '*', 'L');
+    b.same('checkLeftEmpty', symbols + marked, 'checkLeftEmpty', 'R');
+    b.r('checkLeftEmpty', '*', 'checkRightEmpty', '*', 'R');
+    b.same('checkRightEmpty', marked, 'checkRightEmpty', 'R');
+    for (const a of symbols) b.r('checkRightEmpty', a, 'ltHome', a, 'S');
+    b.r('checkRightEmpty', B, symbols.length === 1 ? 'eqHome' : 'equalLengthHome', B, 'L');
+
+    const restore = (name, action) => {
+      b.same(name + 'Home', symbols + marked + '*', name + 'Home', 'L');
+      b.r(name + 'Home', B, name, B, 'R');
+      b.same(name, symbols, name, 'R');
+      for (const a of symbols) b.r(name, marks[a], name, a, 'R');
+      action(name);
+    };
+    const finalAction = sign => name => {
+      const swap = mode !== 'sign' && ((mode === 'asc' && sign === '>') || (mode === 'desc' && sign === '<'));
+      const after = name + 'After';
+      b.r(name, '*', after, mode === 'sign' ? sign : '*', 'R');
+      b.same(after, symbols, after, 'R');
+      for (const a of symbols) b.r(after, marks[a], after, a, 'R');
+      b.r(after, B, swap ? 'swapEnd' : 'HALT', B, 'S');
+    };
+    restore('lt', finalAction('<'));
+    restore('gt', finalAction('>'));
+    restore('eq', finalAction('='));
+
+    if (symbols.length > 1) {
+      restore('equalLength', name => {
+        b.r(name, '*', 'equalLengthAfter', '*', 'R');
+        b.same('equalLengthAfter', symbols, 'equalLengthAfter', 'R');
+        for (const a of symbols) b.r('equalLengthAfter', marks[a], 'equalLengthAfter', a, 'R');
+        b.r('equalLengthAfter', B, 'lexHome', B, 'L');
+      });
+      b.same('lexHome', symbols + marked + '*', 'lexHome', 'L');
+      b.r('lexHome', B, 'lexA', B, 'R');
+      b.same('lexA', marked, 'lexA', 'R');
+      for (const a of symbols) {
+        b.r('lexA', a, 'lexCross' + a, marks[a], 'R');
+        b.same('lexCross' + a, symbols + marked, 'lexCross' + a, 'R');
+        b.r('lexCross' + a, '*', 'lexB' + a, '*', 'R');
+        b.same('lexB' + a, marked, 'lexB' + a, 'R');
+        for (const c of symbols) {
+          const destination = a < c ? 'ltHome' : a > c ? 'gtHome' : 'lexHome';
+          b.r('lexB' + a, c, destination, a === c ? marks[c] : c, a === c ? 'L' : 'S');
+        }
+      }
+      b.r('lexA', '*', 'eqHome', '*', 'S');
+    }
+
+    if (mode !== 'sign') {
+      b.same('swapEnd', symbols + '*', 'swapEnd', 'R');
+      b.r('swapEnd', B, 'swapHashHome', '$', 'L');
+      b.same('swapHashHome', symbols + '*', 'swapHashHome', 'L');
+      b.r('swapHashHome', B, 'swapA', '#', 'R');
+      b.same('swapB', marked, 'swapB', 'R');
+      b.r('swapB', '|', 'pipeBToHash', 'x', 'L');
+      b.r('swapB', '$', 'swapCleanMiddle', B, 'L');
+      b.same('swapA', marked, 'swapA', 'R');
+      b.r('swapA', '|', 'pipeAToHash', 'x', 'L');
+      b.r('swapA', '*', 'separatorToHash', '*', 'L');
+
+      const prepend = (prefix, symbol, returnState) => {
+        b.same(prefix + 'ToHash', symbols + marked + '*', prefix + 'ToHash', 'L');
+        b.r(prefix + 'ToHash', '#', prefix + 'Out', '#', 'L');
+        b.same(prefix + 'Out', '|*', prefix + 'Out', 'L');
+        b.r(prefix + 'Out', B, returnState, symbol, 'R');
+      };
+      prepend('pipeB', '|', 'swapReturnB');
+      prepend('separator', '*', 'swapReturnB');
+      prepend('pipeA', '|', 'swapReturnA');
+      b.same('swapReturnB', '|*', 'swapReturnB', 'R');
+      b.r('swapReturnB', '#', 'swapSourceB', '#', 'R');
+      b.same('swapSourceB', symbols + marked + B, 'swapSourceB', 'R');
+      b.r('swapSourceB', '*', 'swapB', '*', 'R');
+      b.same('swapReturnA', '|*', 'swapReturnA', 'R');
+      b.r('swapReturnA', '#', 'swapA', '#', 'R');
+      b.r('swapCleanMiddle', B, 'swapCleanMiddle', B, 'L');
+      b.r('swapCleanMiddle', 'x', 'swapCleanMiddle', B, 'L');
+      b.r('swapCleanMiddle', '*', 'swapCleanLeft', B, 'L');
+      b.r('swapCleanLeft', 'x', 'swapCleanLeft', B, 'L');
+      b.r('swapCleanLeft', '#', 'HALT', B, 'S');
+    }
+    return b.finish();
+  }
+
+  function twoNumberMachine(base, operation) {
+    const d = digits(base), last = d[base - 1];
+    const b = new Builder(B + d + '*');
+    b.same('start', d + '*', 'start', 'R');
+    b.r('start', B, 'decB', B, 'L');
+    b.r('decB', '0', 'decB', last, 'L');
+    for (let i = 1; i < base; i++) {
+      b.r('decB', String(i), operation === 'add' ? 'toAIncrement' : 'toADecrement', String(i - 1), 'L');
+    }
+    b.r('decB', '*', 'clearB', '*', 'R');
+    b.r('clearB', B, 'clearSeparator', B, 'L');
+    for (const a of d) b.r('clearB', a, 'clearB', B, 'R');
+    b.r('clearSeparator', B, 'clearSeparator', B, 'L');
+    b.r('clearSeparator', '*', 'HALT', B, 'L');
+
+    if (operation === 'add') {
+      b.same('toAIncrement', d, 'toAIncrement', 'L');
+      b.r('toAIncrement', '*', 'incA', '*', 'L');
+      b.r('incA', last, 'incA', '0', 'L');
+      for (let i = 0; i < base - 1; i++) b.r('incA', String(i), 'start', String(i + 1), 'R');
+      b.r('incA', B, 'start', '1', 'R');
+      return b.finish();
+    }
+
+    b.same('toADecrement', d, 'toADecrement', 'L');
+    b.r('toADecrement', '*', 'decA', '*', 'L');
+    b.r('decA', '0', 'decA', last, 'L');
+    for (let i = 1; i < base; i++) b.r('decA', String(i), 'aCheckLeft', String(i - 1), 'L');
+    b.same('aCheckLeft', d, 'start', 'S');
+    b.r('aCheckLeft', B, 'aFirst', B, 'R');
+    b.r('aFirst', '0', 'aHasRight', '0', 'R');
+    for (let i = 1; i < base; i++) b.r('aFirst', String(i), 'start', String(i), 'S');
+    b.same('aHasRight', d, 'aErase', 'L');
+    b.r('aHasRight', '*', 'start', '*', 'S');
+    b.r('aErase', '0', 'start', B, 'R');
+
+    if (operation === 'sub') {
+      b.r('decA', B, 'clearAll', '0', 'R');
+      for (const a of d + '*') b.r('clearAll', a, 'clearAll', B, 'R');
+      b.r('clearAll', B, 'HALT', B, 'S');
+    } else {
+      b.r('decA', B, 'absToEnd', B, 'R');
+      b.same('absToEnd', d + '*', 'absToEnd', 'R');
+      b.r('absToEnd', B, 'incB', B, 'L');
+      b.r('incB', last, 'incB', '0', 'L');
+      for (let i = 0; i < base - 1; i++) b.r('incB', String(i), 'absHome', String(i + 1), 'L');
+      b.same('absHome', d + '*', 'absHome', 'L');
+      b.r('absHome', B, 'absClearA', B, 'R');
+      for (const a of d) b.r('absClearA', a, 'absClearA', B, 'R');
+      b.r('absClearA', '*', 'stripB', B, 'R');
+      b.r('stripB', '0', 'stripCheck', '0', 'R');
+      for (let i = 1; i < base; i++) b.r('stripB', String(i), 'HALT', String(i), 'S');
+      b.same('stripCheck', d, 'stripErase', 'L');
+      b.r('stripCheck', B, 'HALT', B, 'S');
+      b.r('stripErase', '0', 'stripB', B, 'R');
+    }
+    return b.finish();
+  }
+
+  function multiplyMachine(base, square = false) {
+    const d = digits(base), last = d[base - 1];
+    const marks = Object.fromEntries([...d].map((a, i) => [a, String.fromCharCode(97 + i)]));
+    const marked = Object.values(marks).join('');
+    const all = d + marked + '*#$';
+    const b = new Builder(B + all);
+
+    if (square) {
+      b.same('start', d, 'start', 'R');
+      b.r('start', B, 'dupHome', '*', 'L');
+      b.same('dupHome', d, 'dupHome', 'L');
+      b.r('dupHome', B, 'dupFind', B, 'R');
+      b.same('dupFind', marked, 'dupFind', 'R');
+      for (const a of d) {
+        b.r('dupFind', a, 'dupCarry' + a, marks[a], 'R');
+        b.same('dupCarry' + a, d + marked + '*', 'dupCarry' + a, 'R');
+        b.r('dupCarry' + a, B, 'dupReturn', a, 'L');
+      }
+      b.r('dupFind', '*', 'dupRestore', '*', 'L');
+      b.same('dupReturn', d + marked + '*', 'dupReturn', 'L');
+      b.r('dupReturn', B, 'dupFind', B, 'R');
+      for (const a of d) b.r('dupRestore', marks[a], 'dupRestore', a, 'L');
+      b.r('dupRestore', B, 'workEnd', B, 'R');
+    } else b.same('start', d + '*', 'workEnd', 'R');
+
+    b.same('workEnd', d + '*', 'workEnd', 'R');
+    b.r('workEnd', B, 'initZero', '#', 'R');
+    b.r('initZero', B, 'initDollar', '0', 'R');
+    b.r('initDollar', B, 'reserveHome', '$', 'L');
+    b.same('reserveHome', all, 'reserveHome', 'L');
+    b.r('reserveHome', B, 'reserveFind', B, 'R');
+    b.same('reserveFind', marked, 'reserveFind', 'R');
+    b.r('reserveFind', '*', 'reserveFind', '*', 'R');
+    for (const a of d) b.r('reserveFind', a, 'reserveCarry', marks[a], 'R');
+    b.same('reserveCarry', d + marked + '*#', 'reserveCarry', 'R');
+    b.r('reserveCarry', '$', 'reserveNewDollar', '0', 'R');
+    b.r('reserveNewDollar', B, 'reserveReturn', '$', 'L');
+    b.same('reserveReturn', all, 'reserveReturn', 'L');
+    b.r('reserveReturn', B, 'reserveFind', B, 'R');
+    b.r('reserveFind', '#', 'reserveRestore', '#', 'L');
+    b.r('reserveRestore', '*', 'reserveRestore', '*', 'L');
+    for (const a of d) b.r('reserveRestore', marks[a], 'reserveRestore', a, 'L');
+    b.r('reserveRestore', B, 'outerToHash', B, 'R');
+    b.same('coreHome', all, 'coreHome', 'L');
+    b.r('coreHome', B, 'outerToHash', B, 'R');
+    b.same('outerToHash', d + marked + '*$', 'outerToHash', 'R');
+    b.r('outerToHash', '#', 'decB', '#', 'L');
+    b.r('decB', '0', 'decB', last, 'L');
+    for (let i = 1; i < base; i++) b.r('decB', String(i), 'copyHome', String(i - 1), 'L');
+    b.r('decB', '*', 'finalClearB', '*', 'R');
+
+    b.same('copyHome', all, 'copyHome', 'L');
+    b.r('copyHome', B, 'copyFind', B, 'R');
+    b.same('copyFind', marked, 'copyFind', 'R');
+    for (const a of d) {
+      b.r('copyFind', a, 'copyCarry' + a, marks[a], 'R');
+      b.same('copyCarry' + a, all, 'copyCarry' + a, 'R');
+      b.r('copyCarry' + a, B, 'copyReturn', a, 'L');
+    }
+    b.r('copyFind', '*', 'copyRestore', '*', 'L');
+    b.same('copyReturn', all, 'copyReturn', 'L');
+    b.r('copyReturn', B, 'copyFind', B, 'R');
+    for (const a of d) b.r('copyRestore', marks[a], 'copyRestore', a, 'L');
+    b.r('copyRestore', B, 'cFindEnd', B, 'R');
+
+    b.same('cFindEnd', all, 'cFindEnd', 'R');
+    b.r('cFindEnd', B, 'decC', B, 'L');
+    b.r('decC', '0', 'decC', last, 'L');
+    for (let i = 1; i < base; i++) b.r('decC', String(i), 'incFindDollar', String(i - 1), 'L');
+    b.r('decC', '$', 'clearC', '$', 'R');
+    b.same('incFindDollar', d, 'incFindDollar', 'L');
+    b.r('incFindDollar', '$', 'incR', '$', 'L');
+    b.r('incR', last, 'incR', '0', 'L');
+    for (let i = 0; i < base - 1; i++) b.r('incR', String(i), 'cReturnHome', String(i + 1), 'L');
+    b.same('cReturnHome', all, 'cReturnHome', 'L');
+    b.r('cReturnHome', B, 'cFindEnd', B, 'R');
+    for (const a of d) b.r('clearC', a, 'clearC', B, 'R');
+    b.r('clearC', B, 'afterClearC', B, 'L');
+    b.r('afterClearC', B, 'afterClearC', B, 'L');
+    b.same('afterClearC', all, 'coreHome', 'L');
+
+    for (const a of d) b.r('finalClearB', a, 'finalClearB', B, 'R');
+    b.r('finalClearB', '#', 'finalFindDollar', '#', 'R');
+    b.same('finalFindDollar', d, 'finalFindDollar', 'R');
+    b.r('finalFindDollar', '$', 'finalBackHash', B, 'L');
+    b.same('finalBackHash', d, 'finalBackHash', 'L');
+    b.r('finalBackHash', '#', 'finalSkipB', B, 'L');
+    b.r('finalSkipB', B, 'finalSkipB', B, 'L');
+    b.r('finalSkipB', '*', 'finalClearA', B, 'L');
+    for (const a of d) b.r('finalClearA', a, 'finalClearA', B, 'L');
+    b.r('finalClearA', B, 'stripR', B, 'R');
+    b.r('stripR', B, 'stripR', B, 'R');
+    b.r('stripR', '0', 'stripRCheck', '0', 'R');
+    for (let i = 1; i < base; i++) b.r('stripR', String(i), 'HALT', String(i), 'S');
+    b.same('stripRCheck', d, 'stripRErase', 'L');
+    b.r('stripRCheck', B, 'HALT', B, 'S');
+    b.r('stripRErase', '0', 'stripR', B, 'R');
+    return b.finish();
+  }
+
+  return {constantMachine,reverseMachine,sortMachine,unaryGroupMachine,compareMachine,twoNumberMachine,multiplyMachine,digits,valueOf,inBase};
+})();
+
+const BLANK = '_', MAX_STEPS = 1000000;
+const sym = s => s === BLANK ? 'λ' : s;
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const qh = q => `<span class="q">q<sub>${q.slice(1)}</sub></span>`;
+const plural = (n,one,few,many) => {const m=n%100,d=n%10;return m>=11&&m<=14?many:d===1?one:d>=2&&d<=4?few:many};
+const moveName = m => m === 'L' ? '← L' : m === 'R' ? '→ R' : '• S';
+const dx = m => m === 'L' ? -1 : m === 'R' ? 1 : 0;
+function get(t,p){return t.has(p)?t.get(p):BLANK}
+function bounds(t){let lo=Infinity,hi=-Infinity;for(const [k,v] of t)if(v!==BLANK){lo=Math.min(lo,k);hi=Math.max(hi,k)}return[lo,hi]}
+function contentOf(t){const [lo,hi]=bounds(t);if(lo===Infinity)return'';let s='';for(let i=lo;i<=hi;i++)s+=get(t,i);return s}
+function cfgKey(t,pos,q){let[lo,hi]=bounds(t);if(lo===Infinity)lo=hi=pos;lo=Math.min(lo,pos);hi=Math.max(hi,pos);let c='';for(let i=lo;i<=hi;i++)c+=get(t,i);return q+'|'+(pos-lo)+'|'+c}
+function newSim(rules,word,limit=MAX_STEPS){const tape=new Map();[...word].forEach((c,i)=>tape.set(i,c));const table=new Map();rules.forEach((r,i)=>{const k=r[0]+'|'+r[1];if(!table.has(k))table.set(k,i)});const s={rules,table,tape,pos:0,q:'q1',steps:0,status:'idle',limit,seen:new Set()};s.seen.add(cfgKey(tape,0,'q1'));return s}
+function step(s){if(s.q==='q0')return;const a=get(s.tape,s.pos),i=s.table.get(s.q+'|'+a);if(i===undefined){s.status='hang';return}const r=s.rules[i];s.tape.set(s.pos,r[3]);s.pos+=dx(r[4]);s.q=r[2];s.steps++;if(s.q==='q0'){s.status='done';return}const key=cfgKey(s.tape,s.pos,s.q);if(s.seen.has(key)){s.status='loop';return}s.seen.add(key);s.status=s.steps>=s.limit?'limit':'run'}
+function runWord(rules,word){const s=newSim(rules,word);while(s.status==='idle'||s.status==='run')step(s);return s}
+const rulesToText=rules=>rules.map(r=>`${r[0]}, ${sym(r[1])} → ${r[2]}, ${sym(r[3])}, ${r[4]}`).join('\n');
+
+const GENERATOR_DEFS=[
+ {id:'addConst',title:'Прибавление константы в b-ичной системе',tags:['перенос','справа налево','+K'],search:'сложение прибавить константа перенос разряд основание',text:'Один проход к последней цифре, затем обработка разрядов справа налево. Состояние хранит текущий перенос, поэтому одна схема работает для любого K и любого основания.',invariant:'Справа от головки уже записаны младшие цифры ответа; слева остаётся исходная старшая часть; значение «левая часть + перенос» сохраняет требуемый результат.',fields:[['base','Основание','base'],['k','Константа K','k']],build:p=>M.constantMachine(p.base,'add',p.k),sample:p=>`Вход — любое b-ичное слово; выход — слово, представляющее x+${p.k}.`},
+ {id:'mulConst',title:'Умножение на константу в b-ичной системе',tags:['перенос','×K','разряды'],search:'умножение константа перенос основание',text:'Тот же право-левый проход, но величина v=digit×K+carry. Младшая цифра v записывается на ленту, остаток становится новым переносом.',invariant:'Необработанная старшая часть вместе с переносом кодирует оставшийся вклад в произведение; младшие цифры справа уже окончательны.',fields:[['base','Основание','base'],['k','Множитель K','mul']],build:p=>M.constantMachine(p.base,'mul',p.k),sample:p=>`Для каждой цифры вычисляется d×${p.k}+carry.`},
+ {id:'decrement',title:'Вычитание единицы с удалением ведущего нуля',tags:['заём','−1','нормализация'],search:'вычитание единица заём ведущий ноль основание',text:'После прохода в конец заём движется влево: 0 заменяется на b−1, первая ненулевая цифра уменьшается. Если старший разряд стал нулём и справа есть цифры, отдельная фаза стирает этот ноль.',invariant:'Пока заём продолжается, обработанный суффикс компенсирует уменьшение старшей части ровно на единицу.',fields:[['base','Основание','base']],build:p=>M.constantMachine(p.base,'sub',1),sample:()=>`Область: натуральные числа. Для 1 результатом является одна цифра 0.`},
+ {id:'reverse',title:'Реверс слова над произвольным алфавитом',tags:['челнок','метки','реверс'],search:'реверс перевернуть слово челнок метки копирование',text:'Правый необработанный символ заменяется меткой x, его значение запоминается состоянием и дописывается после границы #. Затем машина возвращается и повторяет цикл. В конце исходная область и # стираются.',invariant:'Слева — непомеченный префикс и метки взятых символов; справа после # — уже построенный перевёрнутый суффикс.',fields:[['symbols','Алфавит','symbols']],build:p=>M.reverseMachine(p.symbols),sample:()=>`Порядок букв в алфавите произвольный; каждая буква получает собственное состояние-носитель.`},
+ {id:'sort',title:'Сортировка слова над упорядоченным алфавитом',tags:['пузырьком','инверсии','состояние'],search:'сортировка упорядочить пузырёк инверсии слово',text:'Состояние хранит предыдущий символ. Обнаружив инверсию, машина меняет пару местами и возвращается в начало. Проход без инверсий завершает работу.',invariant:'Лента всегда содержит перестановку исходного слова; каждый обмен уменьшает число инверсий ровно на одну.',fields:[['symbols','Порядок символов','symbols']],build:p=>M.sortMachine(p.symbols),sample:()=>`Первый введённый символ считается наименьшим, последний — наибольшим.`},
+ {id:'unaryGroup',title:'Унарная группировка: m исходных → n новых',tags:['унарные','×/÷','группы'],search:'унарные палочки группа деление умножение полтора раза',text:'Машина помечает ровно m исходных палочек и дописывает n палочек после #. Повторяет, пока не останется исходных палочек, затем удаляет метки и границу.',invariant:'Число обработанных исходных палочек кратно m; длина результата равна n на каждые такие m палочек.',fields:[['group','Берём m','small'],['output','Добавляем n','wide']],build:p=>M.unaryGroupMachine(p.group,p.output),sample:p=>`Область: длина входного слова кратна ${p.group}.`},
+ {id:'compareUnary',title:'Сравнение и упорядочение унарных чисел',tags:['попарная разметка','сравнение','*'],search:'унарные сравнение больше меньше равно порядок перестановка',text:'Палочки слева и справа от * помечаются попарно. По остатку определяется знак. Для знака * заменяется на <, > или =; для упорядочения при необходимости строится переставленная копия, а старая область стирается.',invariant:'Помеченные пары равны по длине; непомеченные остатки сохраняют исходную разницу длин.',fields:[['mode','Результат','compareMode']],build:p=>M.compareMachine('|',p.mode),sample:()=>`Аргументы — непустые блоки палочек, разделённые *.`},
+ {id:'compareBase',title:'Сравнение b-ичных чисел без ведущих нулей',tags:['длины','лексикографика','знак'],search:'сравнение позиционные числа длина лексикографический больше меньше равно',text:'Сначала попарной разметкой сравниваются длины. При равенстве цифры восстанавливаются, затем пары сравниваются слева направо до первого различия. В конце все метки снимаются, а * заменяется знаком.',invariant:'Разметка не меняет численные значения: помеченная цифра помнит исходную; сравнение остатков эквивалентно сравнению исходных чисел.',fields:[['base','Основание','base']],build:p=>M.compareMachine(M.digits(p.base),'sign'),sample:()=>`Входы должны быть нормализованы: ведущих нулей нет.`},
+ {id:'twoNumbers',title:'Два b-ичных числа: сумма, разность, модуль разности',tags:['повторение','a и b','−1 / +1'],search:'два числа сложение разность модуль повторное уменьшение аргумент',text:'Универсальный цикл перекладывает единицы: уменьшает b, затем изменяет a. Для суммы выполняется a+1; для разности a−1. Когда счётчик b обнулился, служебная часть стирается. Для модуля при исчерпании a выполняется компенсация и оставляется другой аргумент.',invariant:'Сумма соответствующих изменений аргументов сохраняет промежуточное значение целевой операции; b служит конечным счётчиком итераций.',fields:[['base','Основание','smallBase'],['operation','Операция','twoOp']],build:p=>M.twoNumberMachine(p.base,p.operation),sample:p=>`Аргументы разделены *. Операция: ${p.operation}.`},
+ {id:'multiply',title:'Умножение и квадрат через повторное сложение',tags:['временная копия','результат 0','очистка'],search:'умножение произведение квадрат повторное сложение копия временная область',text:'Результат после # инициализируется нулём. Пока второй сомножитель не ноль, он уменьшается на единицу, a копируется во временную область после $ и по единице переносится в результат. Исходное a сохраняется для следующего цикла.',invariant:'Исходное a неизменно; b уменьшается; значение «результат + a×b» равно искомому произведению.',fields:[['base','Основание','smallBase'],['square','Что считать','squareMode']],build:p=>M.multiplyMachine(p.base,p.square==='square'),sample:()=>`Медленная, но полностью общая схема: удобна как последовательность понятных подпрограмм.`}
+];
+
+function words(alphabet,maxLen){const out=[];const build=(s,n)=>{if(s)out.push(s);if(n===0)return;for(const c of alphabet)build(s+c,n-1)};build('',maxLen);return out}
+function addTest(group,machine,input,expected){TEST_CASES.push({group,machine,input,expected})}
+const TEST_CASES=[];
+function buildTestCases(){TEST_CASES.length=0;
+ for(let base=2;base<=10;base++)for(let k=1;k<=9;k++){const m=M.constantMachine(base,'add',k);for(let n=0;n<=25;n++)addTest('Сложение с константой',m,M.inBase(n,base),M.inBase(n+k,base))}
+ for(let base=2;base<=10;base++)for(let k=2;k<=5;k++){const m=M.constantMachine(base,'mul',k);for(let n=0;n<=20;n++)addTest('Умножение на константу',m,M.inBase(n,base),M.inBase(n*k,base))}
+ for(let base=2;base<=10;base++){const m=M.constantMachine(base,'sub',1);for(let n=1;n<=30;n++)addTest('Вычитание единицы',m,M.inBase(n,base),M.inBase(n-1,base))}
+ for(const alphabet of ['01','012','abc']){const rev=M.reverseMachine(alphabet),sort=M.sortMachine(alphabet);for(const w of words(alphabet,4)){addTest('Реверс произвольного алфавита',rev,w,[...w].reverse().join(''));addTest('Сортировка произвольного алфавита',sort,w,[...w].sort().join(''))}}
+ for(const [g,o] of [[2,1],[2,3],[3,1],[3,2]]){const m=M.unaryGroupMachine(g,o);for(let n=1;n<=5;n++)addTest('Унарная группировка',m,'|'.repeat(n*g),'|'.repeat(n*o))}
+ for(const mode of ['sign','asc','desc']){const m=M.compareMachine('|',mode);for(let a=1;a<=4;a++)for(let b=1;b<=4;b++){let out;if(mode==='sign')out='|'.repeat(a)+(a>b?'>':a<b?'<':'=')+'|'.repeat(b);else{const x='|'.repeat(a),y='|'.repeat(b);out=mode==='asc'?(a<=b?x+'*'+y:y+'*'+x):(a>=b?x+'*'+y:y+'*'+x)}addTest('Сравнение унарных чисел',m,'|'.repeat(a)+'*'+'|'.repeat(b),out)}}
+ for(const base of [2,3,10]){const m=M.compareMachine(M.digits(base),'sign');for(let a=1;a<=6;a++)for(let b=1;b<=6;b++){const x=M.inBase(a,base),y=M.inBase(b,base);addTest('Сравнение позиционных чисел',m,x+'*'+y,x+(a>b?'>':a<b?'<':'=')+y)}}
+ for(const base of [2,3,10])for(const op of ['add','sub','abs']){const m=M.twoNumberMachine(base,op);for(let a=0;a<=4;a++)for(let b=0;b<=4;b++){const value=op==='add'?a+b:op==='sub'?Math.max(0,a-b):Math.abs(a-b);addTest('Операции с двумя числами',m,M.inBase(a,base)+'*'+M.inBase(b,base),M.inBase(value,base))}}
+ for(const base of [2,3,10]){const pair=M.multiplyMachine(base,false),square=M.multiplyMachine(base,true);for(let a=1;a<=3;a++)for(let b=1;b<=2;b++)addTest('Повторное сложение и умножение',pair,M.inBase(a,base)+'*'+M.inBase(b,base),M.inBase(a*b,base));for(let a=1;a<=3;a++)addTest('Повторное сложение и умножение',square,M.inBase(a,base),M.inBase(a*a,base))}
+ return TEST_CASES;
+}
+
+/* UI */
+const $=id=>document.getElementById(id);
+const CONTROL_OPTIONS={
+ base:Array.from({length:9},(_,i)=>[i+2,String(i+2)]),smallBase:[[2,'2'],[3,'3']],
+ k:Array.from({length:9},(_,i)=>[i+1,String(i+1)]),mul:Array.from({length:7},(_,i)=>[i+2,String(i+2)]),
+ small:Array.from({length:4},(_,i)=>[i+1,String(i+1)]),wide:Array.from({length:5},(_,i)=>[i+1,String(i+1)]),
+ symbols:'text',compareMode:[['sign','Знак <, >, ='],['asc','По возрастанию'],['desc','По убыванию']],
+ twoOp:[['add','a + b'],['sub','a ∸ b'],['abs','|a − b|']],squareMode:[['pair','a × b'],['square','a²']]
+};
+function renderGenerators(){
+ $('generatorList').innerHTML=GENERATOR_DEFS.map(g=>`<article class="generator algorithm" id="${g.id}" data-search="${esc(g.search)}"><div class="generator-top"><div class="generator-description"><h3>${esc(g.title)}</h3><div class="generator-meta">${g.tags.map(t=>`<span class="tag">${esc(t)}</span>`).join('')}</div><p>${esc(g.text)}</p><div class="idea invariant"><b>Инвариант.</b> ${esc(g.invariant)}</div></div><div class="controls">${g.fields.map(([key,label,type])=>`<label class="field">${esc(label)}${CONTROL_OPTIONS[type]==='text'?`<input data-param="${key}" value="${key==='symbols'?'012':''}" maxlength="6" spellcheck="false">`:`<select data-param="${key}">${CONTROL_OPTIONS[type].map(([v,t])=>`<option value="${v}">${t}</option>`).join('')}</select>`}</label>`).join('')}<button class="btn primary" data-build="${g.id}">Построить таблицу</button></div></div><div class="generator-output" id="out-${g.id}"></div></article>`).join('');
+}
+function paramsFor(g){const p={};for(const [key,,type] of g.fields){const el=document.querySelector(`#${g.id} [data-param="${key}"]`);p[key]=CONTROL_OPTIONS[type]==='text'?el.value.trim():(/^\d+$/.test(el.value)?Number(el.value):el.value)}return p}
+function validParams(g,p){if(p.symbols!==undefined){const a=[...p.symbols];if(a.length<2||a.length>6||new Set(a).size!==a.length||a.some(c=>'_#x'.includes(c)))return'Алфавит: 2–6 разных символов, без служебных _, # и x.'}if(g.id==='unaryGroup'&&p.output<1)return'Число новых палочек должно быть положительным.';return''}
+function renderMachine(g,machine,p){const out=$('out-'+g.id);const rows=machine.solution.map((r,i)=>`<tr><td>${i+1}</td><td>${qh(r[0])}, ${esc(sym(r[1]))}</td><td>→</td><td>${qh(r[2])}, ${esc(sym(r[3]))}, ${r[4]}</td></tr>`).join('');out.innerHTML=`<p class="mono" style="font-size:11px;color:var(--muted)">${esc(g.sample(p))}</p><details class="generated" open><summary>Таблица: ${machine.states.length} ${plural(machine.states.length,'состояние','состояния','состояний')}, ${machine.solution.length} ${plural(machine.solution.length,'команда','команды','команд')}</summary><div class="generated-toolbar"><span class="generated-stats">q1 — старт · q0 — остановка · λ — пустая клетка</span><button class="btn" data-copy="${g.id}">Копировать команды</button></div><div class="table-wrap" style="max-height:460px"><table class="rules"><thead><tr><th>#</th><th>Если</th><th></th><th>То</th></tr></thead><tbody>${rows}</tbody></table></div></details>`;out.dataset.rules=rulesToText(machine.solution);out.querySelector('[data-copy]').onclick=()=>copyText(out.dataset.rules)}
+$('generatorList').addEventListener('click',e=>{const b=e.target.closest('[data-build]');if(!b)return;const g=GENERATOR_DEFS.find(x=>x.id===b.dataset.build),p=paramsFor(g),error=validParams(g,p),out=$('out-'+g.id);if(error){out.innerHTML=`<div class="generator-error">${esc(error)}</div>`;return}try{renderMachine(g,g.build(p),p)}catch(err){out.innerHTML=`<div class="generator-error">Не удалось построить схему: ${esc(err.message)}</div>`}});
+async function copyText(text){try{await navigator.clipboard.writeText(text)}catch(e){const t=document.createElement('textarea');t.value=text;document.body.append(t);t.select();document.execCommand('copy');t.remove()}}
+let testing=false;
+const waitFrame=()=>new Promise(resolve=>setTimeout(resolve,0));
+async function runTests(){if(testing)return;testing=true;const button=$('bTest');button.disabled=true;button.textContent='Проверяю…';const cases=buildTestCases(),stats=new Map();let failed=[];for(let i=0;i<cases.length;i++){const c=cases[i],result=runWord(c.machine.solution,c.input),got=contentOf(result.tape),ok=result.status==='done'&&got===c.expected;if(!stats.has(c.group))stats.set(c.group,{n:0,bad:0});const st=stats.get(c.group);st.n++;if(!ok){st.bad++;failed.push(`${c.group}: ${c.input} → ${got||'(пусто)'} вместо ${c.expected}; ${result.status}`)}if(i%20===0){$('testTitle').textContent=`Проверено ${i} из ${cases.length}`;$('testBar').style.width=i/cases.length*100+'%';await waitFrame()}}$('testBar').style.width='100%';$('testTitle').textContent=failed.length?`Ошибки: ${failed.length}`:`Все ${cases.length} проверок пройдены`;$('testSubtitle').textContent='Каждый прогон завершился в q0 с точным ожидаемым содержимым ленты.';$('testResults').innerHTML=[...stats].map(([name,s])=>`<div class="test-family ${s.bad?'bad':'ok'}"><span>${esc(name)}</span><b>${s.n-s.bad}/${s.n}</b></div>`).join('')+(failed.length?`<pre>${esc(failed.slice(0,20).join('\n'))}</pre>`:'');$('verifiedBadge').textContent=failed.length?`ошибок: ${failed.length}`:`${cases.length}/${cases.length} проверок`;$('verifiedBadge').classList.toggle('ok',!failed.length);button.disabled=false;button.textContent='Проверить ещё раз';testing=false}
+$('bTest').onclick=runTests;
+$('search').addEventListener('input',e=>{const q=e.target.value.trim().toLowerCase();let visible=0;document.querySelectorAll('.algorithm').forEach(el=>{const show=!q||`${el.textContent} ${el.dataset.search||''}`.toLowerCase().includes(q);el.hidden=!show;if(show)visible++});$('emptySearch').hidden=visible>0});
+$('bPrint').onclick=()=>window.print();
+window.addEventListener('beforeprint',()=>document.querySelectorAll('details.generated').forEach(d=>d.open=true));
+$('bTheme').onclick=()=>{const dark=document.documentElement.dataset.theme==='dark';document.documentElement.dataset.theme=dark?'light':'dark';$('bTheme').textContent=dark?'Тёмная тема':'Светлая тема'};
+renderGenerators();
+setTimeout(runTests,120);
+</script>
+</body>
+</html>
