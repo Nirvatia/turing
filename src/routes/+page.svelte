@@ -56,7 +56,7 @@
   }
   function applyTheme(theme: 'light' | 'dark') {
     document.documentElement.dataset.theme = theme;
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'dark' ? '#171916' : '#e9e9e5');
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'dark' ? '#090909' : '#ffffff');
   }
   function canOpen(index: number) {
     return progress.freeMode || index === 1 || !!progress.done[LEVELS[index - 1]?.id ?? ''] || !!progress.done[LEVELS[index - 2]?.id ?? ''];
