@@ -512,3 +512,68 @@ kbd { border: 0; }
   .work-grid { gap: 0; }
   .work-right { border-top: 0; }
 }
+
+@media (min-width: 1000px) {
+  body { font-size: 17px; }
+  .brand-copy strong { font-size: 16px; }
+  .brand-copy span { font-size: 11px; }
+  .mission-trigger, .utility-btn { font-size: 14px; }
+  .hud-rank small { font-size: 12px; }
+  .hud-rank b { font-size: 14px; }
+  .hud-progress > span { font-size: 13px; }
+  .workspace-switch button { font-size: 15px; }
+  .chapter-label span { font-size: 12px; }
+  .chapter-label b, .chapter-count { font-size: 13px; }
+  .level-rail-scroll button { font-size: 14px; }
+  .section-marker span, .stage-marker span { font-size: 11px; }
+  .section-marker h2, .stage-marker h2 { font-size: 16px; }
+  .eyebrow { font-size: 12px; }
+  .mode-tag { font-size: 11px; }
+  .brief-left h1 { font-size: clamp(34px, 3.5vw, 46px); }
+  .goal-statement { font-size: 18px; }
+  .theory-details summary { font-size: 15px; }
+  .theory-body { font-size: 17px; }
+  .idea-block b, .specimens-head { font-size: 12px; }
+  .specimen-btn { font-size: 14px; }
+  .custom-loader input { font-size: 15px; }
+  .custom-loader button { font-size: 13px; }
+  .tape-machine-line { font-size: 11px; }
+  .stage-marker p { font-size: 13px; }
+  .machine-robot figcaption { font-size: 12px; }
+  .tape-cell { font-size: 24px; }
+  .tape-cell.blank { font-size: 18px; }
+  .qhead, .step-pill { font-size: 12px; }
+  .btn { font-size: 15px; }
+  .btn.sm { font-size: 13px; }
+  .t-readout { font-size: 14px; }
+  .speed-seg button { font-size: 13px; }
+  .section-bar h2 { font-size: 19px; }
+  .u-tab { font-size: 14px; }
+  .legend-chip { font-size: 13px; }
+  .mx thead th, .mx-btn { font-size: 14px; }
+  .mx-popover .pop-title, .mx-popover label, .mx-popover select, .rlist select { font-size: 14px; }
+  .rlist th { font-size: 12px; }
+  .rlist td { font-size: 14px; }
+  .code-box { font-size: 15px; }
+  .code-help, .readonly-note { font-size: 14px; }
+  .hints-ol { font-size: 15px; }
+  .check-intro { font-size: 15px; }
+  .test-row, .test-row-top, .test-tip, .win-strip p, .feedback { font-size: 14px; }
+  .solution-details summary, .trace-list, .trace-input { font-size: 14px; }
+  .quiz-item label, .mc-option { font-size: 15px; }
+  .trace-palette button { font-size: 14px; }
+  .sandbox-field > span { font-size: 12px; }
+  .sandbox-input, .sandbox-output { font-size: 15px; }
+  .sandbox-message, .sandbox-result > span { font-size: 13px; }
+  .sandbox-result small { font-size: 12px; }
+  .app-footer { font-size: 12px; }
+  .drawer-head b { font-size: 20px; }
+  .drawer-search, .drawer-filter { font-size: 14px; }
+  .chapter-head span, .chapter-head b { font-size: 15px; }
+  .chapter-head small { font-size: 12px; }
+  .map-level { font-size: 14px; }
+  .map-level small { font-size: 11px; }
+  .free-toggle { font-size: 14px; }
+  .ref-table td { font-size: 15px; }
+  .toast { font-size: 14px; }
+}
