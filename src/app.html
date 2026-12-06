@@ -3,11 +3,14 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" content="#f6f5f0" />
+    <meta name="theme-color" content="#e9e9e5" />
     <meta name="description" content="Мастерская ленты — 100 уровней машины Тьюринга с пошаговым запуском, матрицей команд и проверкой решений." />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <script>
+      try {
+        const saved = JSON.parse(localStorage.getItem('turing-workshop-v1') || 'null');
+        if (saved?.theme === 'dark') document.documentElement.dataset.theme = 'dark';
+      } catch {}
+    </script>
     <title>Мастерская ленты</title>
     %sveltekit.head%
   </head>

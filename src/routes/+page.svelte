@@ -9,6 +9,7 @@
   import LevelMap from '$lib/LevelMap.svelte';
   import Quiz from '$lib/Quiz.svelte';
   import TraceExercise from '$lib/TraceExercise.svelte';
+  import CustomMachine from '$lib/CustomMachine.svelte';
 
   const KEY = 'turing-workshop-v1';
   const ranks = [[0, 'Стажёр'], [300, 'Оператор'], [700, 'Конструктор'], [1200, 'Инженер'], [2000, 'Исследователь'], [3500, 'Мастер ленты']] as const;
@@ -21,11 +22,15 @@
   let timer: ReturnType<typeof setTimeout> | null = null;
   let editor: 'matrix' | 'list' | 'code' = 'matrix', rightTab: 'check' | 'configs' = 'check';
   let results: TestResult[] = [], completed = false, mapOpen = false, refOpen = false;
+  let workspace: 'course' | 'custom' = 'course';
   let toastText = '', machineMood = '', traceSnapshot: Snapshot | null = null, lastAction = Date.now();
   let lastXpGain = 0;
   $: doneCount = Object.keys(progress.done).length;
   $: rank = [...ranks].reverse().find(([min]) => progress.xp >= min)?.[1] ?? 'Стажёр';
   $: displaySim = traceSnapshot ? { ...sim, tape: traceSnapshot.t, pos: traceSnapshot.pos, q: traceSnapshot.q, steps: traceIndex, lastRule: traceSnapshot.rule, status: traceSnapshot.q === 'q0' ? 'done' : 'run' } as Simulation : sim;
+  $: chapterStart = Math.floor((level.index - 1) / 10) * 10;
+  $: chapterLevels = LEVELS.slice(chapterStart, chapterStart + 10);
+  $: chapterDone = chapterLevels.filter(item => progress.done[item.id]).length;
   $: readout = machineReadout(displaySim);
   $: if (browser) document.body.style.overflow = mapOpen || refOpen ? 'hidden' : '';
 
@@ -51,7 +56,7 @@
   }
   function applyTheme(theme: 'light' | 'dark') {
     document.documentElement.dataset.theme = theme;
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'dark' ? '#111110' : '#f6f5f0');
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'dark' ? '#171916' : '#e9e9e5');
   }
   function canOpen(index: number) {
     return progress.freeMode || index === 1 || !!progress.done[LEVELS[index - 1]?.id ?? ''] || !!progress.done[LEVELS[index - 2]?.id ?? ''];
@@ -64,7 +69,7 @@
     completed = !!progress.done[level.id]; traceSnapshot = null; traceIndex = 0; machineMood = '';
     rules = cloneRules(progress.rules[level.id] ?? level.start ?? (level.kind === 'build' ? [] : level.rules ?? []));
     rightTab = 'check'; resetSim(); saveProgress(); mapOpen = false;
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo({ top: 0, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
   }
   function resetSim() {
     stopRun(); sim = createSim(rules, currentWord(), currentExpected() === LOOP ? 20000 : 1000000); results = []; machineMood = '';
@@ -74,6 +79,7 @@
     rules = next; progress.rules[level.id] = cloneRules(rules); saveProgress(); resetSim();
   }
   function stopRun() { if (timer) clearTimeout(timer); timer = null; }
+  function setWorkspace(next: 'course' | 'custom') { stopRun(); mapOpen = false; workspace = next; }
   function wakeHead() { lastAction = Date.now(); if (machineMood === 'sleepy') machineMood = ''; }
   function doStep() {
     wakeHead();
@@ -162,6 +168,7 @@
   function onTraceSnapshot(snapshot: Snapshot, index: number) { traceSnapshot = snapshot; traceIndex = index; }
   function keyboard(event: KeyboardEvent) {
     if (event.key === 'Escape') { mapOpen = false; refOpen = false; return; }
+    if (workspace !== 'course') return;
     if (event.ctrlKey && event.key === 'Enter') { event.preventDefault(); if (level.kind === 'build') verify(); return; }
     if (event.ctrlKey || event.metaKey || event.altKey || (event.target as HTMLElement).closest('input,textarea,select,button')) return;
     if (event.code === 'Space' && level.kind !== 'trace') { event.preventDefault(); doStep(); }
@@ -178,28 +185,45 @@
   });
 </script>
 
+<div class="app-shell">
 <header class="topbar">
   <div class="topbar-inner">
     <div class="top-left">
-      <div class="brand-mark"><span class="head-glyph"><i></i></span><div class="brand-copy"><strong>МАСТЕРСКАЯ ЛЕНТЫ</strong><span>100 УРОВНЕЙ · МАШИНА ТЬЮРИНГА</span></div></div>
-      <button class="mission-trigger" on:click={() => mapOpen = true} aria-label="Открыть карту уровней"><span class="mono">УРОВЕНЬ {String(level.index).padStart(3, '0')}</span><span class="mission-label">/ 100</span><span class="chev">→</span></button>
+      <div class="brand-mark"><span class="head-glyph" aria-hidden="true">λ</span><div class="brand-copy"><strong>МАСТЕРСКАЯ ЛЕНТЫ</strong><span>100 УРОВНЕЙ · МАШИНА ТЬЮРИНГА</span></div></div>
+      {#if workspace === 'course'}<button class="mission-trigger" on:click={() => mapOpen = true} aria-label="Открыть карту уровней"><span class="mono">УРОВЕНЬ {String(level.index).padStart(3, '0')}</span><span class="mission-label">/ 100</span><span class="chev">↗</span></button>{:else}<div class="mission-trigger mission-static"><span class="mono">СВОЯ МАШИНА</span><span class="mission-label">/ ЭКСПЕРИМЕНТ</span></div>{/if}
     </div>
     <div class="top-right">
-      <div class="hud"><span>{rank}</span><b>{progress.xp} XP</b><span>·</span><span>{doneCount}/100</span></div>
-      <button class="utility-btn" class:on={progress.theme === 'dark'} on:click={toggleTheme} aria-label="Переключить тему">{progress.theme === 'dark' ? 'ДНЁВКА' : 'НОЧЬ'}</button>
-      <button class="utility-btn" on:click={() => refOpen = true} aria-label="Справка">?</button>
+      <div class="hud"><span class="hud-rank"><small>Ранг</small><b>{rank}</b></span><div class="hud-progress"><span><b>{progress.xp} XP</b><span>{doneCount}/100</span></span><div class="hud-track" role="progressbar" aria-label="Пройдено уровней" aria-valuemin="0" aria-valuemax="100" aria-valuenow={doneCount}><i style={`width:${doneCount}%`}></i></div></div></div>
+      <button class="utility-btn" class:on={progress.theme === 'dark'} on:click={toggleTheme} aria-label={progress.theme === 'dark' ? 'Включить светлую тему' : 'Включить тёмную тему'}>{progress.theme === 'dark' ? 'День' : 'Ночь'}</button>
+      <button class="utility-btn" on:click={() => refOpen = true} aria-label="Справка">Справка</button>
     </div>
   </div>
 </header>
+<nav class="workspace-switch" aria-label="Режим работы">
+  <button class:on={workspace === 'course'} aria-pressed={workspace === 'course'} on:click={() => setWorkspace('course')}>Учебные уровни</button>
+  <button class:on={workspace === 'custom'} aria-pressed={workspace === 'custom'} on:click={() => setWorkspace('custom')}>Своя машина</button>
+</nav>
+{#if workspace === 'course'}
+<nav class="level-rail" aria-label="Уровни текущей главы">
+  <button class="chapter-label" on:click={() => mapOpen = true}><span>Глава {String(level.chapter).padStart(2, '0')}</span><b>{level.part}</b><span aria-hidden="true">↗</span></button>
+  <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+  <div class="level-rail-scroll" tabindex="0" role="region" aria-label="Уровни главы, доступна горизонтальная прокрутка">
+    {#each chapterLevels as item}
+      <button class:done={progress.done[item.id]} class:locked={!canOpen(item.index)} class:current={item.index === level.index} aria-current={item.index === level.index ? 'step' : undefined} title={item.title} on:click={() => openLevel(item.index)}>{String(((item.index - 1) % 10) + 1).padStart(2, '0')}</button>
+    {/each}
+  </div>
+  <span class="chapter-count">{chapterDone} / 10</span>
+</nav>
 
 <section class="band-brief">
   <div class="container brief-grid">
+    <div class="section-marker"><span>01 / Задача</span><h2>Что нужно сделать</h2></div>
     <div class="brief-left">
       <div class="eyebrow-row"><span class="eyebrow">Уровень {String(level.index).padStart(3, '0')} / 100 · {level.part}</span><span class="mode-tag">{level.kind === 'build' ? 'Собрать машину' : level.kind === 'predict' ? 'Анализ' : 'Конфигурации'}</span></div>
       <h1>{level.title}</h1>
       <p class="goal-statement">{@html level.goal}</p>
       {#if level.warning}<div class="idea-block"><b>Важно</b>{level.warning}</div>{/if}
-      <details class="theory-details" open>
+      <details class="theory-details">
         <summary>Идея и разбор ↓</summary>
         <div class="theory-body">
           {@html level.theory}
@@ -224,6 +248,8 @@
 </section>
 
 <section class="band-stage" aria-label="Сцена машины Тьюринга">
+  <div class="stage-marker"><span>02 / Исполнение</span><h2>Машина</h2><p>{displaySim.q} · шаг {displaySim.steps}</p></div>
+  <div class="stage-content">
   <TapeStage sim={displaySim} mood={machineMood} />
   <div class="transport-deck"><div class="transport-inner">
     {#if level.kind !== 'trace'}
@@ -234,6 +260,7 @@
       <div class="t-readout"><span class="step-pill">КОНФИГУРАЦИЯ {traceIndex}</span><span>Записывайте переходы справа. Предыдущая конфигурация подставляется автоматически.</span></div>
     {/if}
   </div></div>
+  </div>
 </section>
 
 <section class="band-work"><div class="work-grid">
@@ -264,7 +291,12 @@
     {/if}
   </div>
 </div></section>
+{:else}
+<CustomMachine onToast={showToast} />
+{/if}
+<footer class="app-footer"><span><kbd>Пробел</kbd> шаг · <kbd>R</kbd> сброс · <kbd>Ctrl</kbd> + <kbd>Enter</kbd> {workspace === 'course' ? 'проверка' : 'пуск / пауза'}</span><span>{workspace === 'course' ? 'Прогресс сохраняется локально' : 'Машина сохраняется локально'}</span></footer>
+</div>
 
 {#if mapOpen}<LevelMap current={level.index} {progress} onSelect={openLevel} onClose={() => mapOpen = false} onFree={value => { progress.freeMode = value; saveProgress(); }} onExport={exportProgress} onImport={importProgress} />{/if}
-{#if refOpen}<button class="backdrop" aria-label="Закрыть справку" on:click={() => refOpen = false}></button><div class="ref-modal" role="dialog" aria-modal="true" aria-labelledby="refTitle"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><h2 id="refTitle" style="margin:0">Справка по обозначениям</h2><button class="btn sm subtle" on:click={() => refOpen = false}>×</button></div><table class="ref-table"><tbody><tr><td><code>λ</code> или <code>_</code></td><td>Пустая клетка ленты.</td></tr><tr><td>q1, q2…</td><td>Состояния. Старт всегда q1 на первом символе.</td></tr><tr><td>q0</td><td>Остановка и завершение работы.</td></tr><tr><td>L / R / S</td><td>Влево, вправо, на месте.</td></tr><tr><td>⊢</td><td>Один шаг между конфигурациями.</td></tr><tr><td>∞</td><td>Функция не определена: машина обязана работать вечно.</td></tr></tbody></table></div>{/if}
+{#if refOpen}<button class="backdrop" aria-label="Закрыть справку" on:click={() => refOpen = false}></button><div class="ref-modal" role="dialog" aria-modal="true" aria-labelledby="refTitle"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><h2 id="refTitle" style="margin:0">Справка по обозначениям</h2><button class="btn sm subtle" aria-label="Закрыть справку" on:click={() => refOpen = false}>×</button></div><table class="ref-table"><tbody><tr><td><code>λ</code> или <code>_</code></td><td>Пустая клетка ленты.</td></tr><tr><td>q1, q2…</td><td>Состояния. Старт всегда q1 на первом символе.</td></tr><tr><td>q0</td><td>Остановка и завершение работы.</td></tr><tr><td>L / R / S</td><td>Влево, вправо, на месте.</td></tr><tr><td>⊢</td><td>Один шаг между конфигурациями.</td></tr><tr><td>∞</td><td>Функция не определена: машина обязана работать вечно.</td></tr></tbody></table></div>{/if}
 {#if toastText}<div class="toast" role="status">{toastText}</div>{/if}

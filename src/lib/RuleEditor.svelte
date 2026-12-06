@@ -64,7 +64,8 @@
 </div>
 
 {#if view === 'matrix'}
-  <div class="matrix-scroll">
+  <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+  <div class="matrix-scroll" tabindex="0" role="region" aria-label="Матрица команд, доступна прокрутка">
     <table class="mx">
       <thead><tr><th>q × a</th>{#each symbols as a}<th>{sym(a)}</th>{/each}</tr></thead>
       <tbody>
@@ -105,6 +106,8 @@
     </div>
   {/if}
 {:else if view === 'list'}
+  <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+  <div class="rules-scroll" tabindex="0" role="region" aria-label="Список команд, доступна прокрутка">
   <table class="rlist">
     <thead><tr><th>#</th><th>Состояние</th><th>Читает</th><th></th><th>Новое</th><th>Пишет</th><th>Ход</th><th></th></tr></thead>
     <tbody>
@@ -122,6 +125,7 @@
       {/each}
     </tbody>
   </table>
+  </div>
 {:else}
   <textarea class="code-box" bind:value={code} aria-label="Программа текстом" spellcheck="false" readonly={readonly}></textarea>
   <p class="code-help">Одна строка: q1, 0 → q1, 1, R. Пустая клетка — λ или _. Состояния и символы проверяются при применении.</p>
@@ -142,7 +146,7 @@
       if (!confirmSolution) { confirmSolution = true; return; }
       onAssist(); onChange(level.solution.map(r => r.slice() as Rule)); confirmSolution = false;
     }}>{confirmSolution ? 'Подтвердить решение' : 'Показать решение'}</button>
-    <button class="btn sm subtle" style="margin-left:auto" on:click={() => {
+    <button class="btn sm subtle danger-action" on:click={() => {
       if (!confirmClear) { confirmClear = true; return; }
       onChange([]); confirmClear = false;
     }}>{confirmClear ? 'Подтвердить очистку' : 'Очистить'}</button>
