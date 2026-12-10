@@ -4,6 +4,7 @@
   import type { Level, Rule, Simulation } from './types';
   import RuleEditor from './RuleEditor.svelte';
   import TapeStage from './TapeStage.svelte';
+  import StateNotes from './StateNotes.svelte';
 
   export let onToast: (text: string) => void = () => {};
   const KEY = 'turing-custom-machine-v1';
@@ -32,6 +33,8 @@
   let sim: Simulation = createSim(rules, word, 50000);
   let speed = 1, timer: ReturnType<typeof setTimeout> | null = null, machineMood = '';
   let configMessage = '', configError = false, inputMessage = '', pendingSettings = '';
+  let notes = new Map<string, string>();
+  let journal: HTMLDialogElement;
   $: level = makeLevel(alphabet, states);
   $: readout = machineReadout(sim);
   $: output = tapeText(sim);
@@ -135,10 +138,11 @@
     } catch { onToast('Не удалось получить доступ к буферу обмена.'); }
   }
   function keyboard(event: KeyboardEvent) {
+    if (document.querySelector('[aria-modal="true"], dialog[open]')) return;
     if (event.key === 'Escape') { stop(); return; }
     if (event.ctrlKey && event.key === 'Enter') { event.preventDefault(); run(); return; }
     if (event.ctrlKey || event.metaKey || event.altKey || (event.target as HTMLElement).closest('input,textarea,select,button')) return;
-    if (event.code === 'Space') { event.preventDefault(); doStep(); }
+    if (event.code === 'Space') { event.preventDefault(); if (event.shiftKey) { stop(); undo(); } else doStep(); }
     if (event.code === 'KeyR') { event.preventDefault(); reset(); }
   }
   onMount(() => {
@@ -148,16 +152,13 @@
   });
 </script>
 
-<section class="band-brief">
-  <div class="brief-grid">
-    <div class="section-marker"><span>01 / Настройка</span><h2>Своя машина</h2></div>
-    <div class="brief-left">
-      <div class="eyebrow-row"><span class="eyebrow">Свободный эксперимент</span><span class="mode-tag">Без уровня</span></div>
-      <h1>Соберите свою машину</h1>
-      <p class="goal-statement">Задайте алфавит, вход и команды. Старт всегда в q1 на первой клетке, остановка — в q0. Пустая клетка λ добавляется автоматически.</p>
+<section class="task-hero">
+    <div>
+      <h1 id="task-title" tabindex="-1">Своя машина</h1>
+      <p class="task-goal">Задайте алфавит, вход и команды. Старт в q1 на первой клетке, остановка в q0.</p>
       <details class="theory-details"><summary>Формат команд ↓</summary><div class="theory-body"><p>Команда читается так: <code>q1, 1 → q2, 0, L</code>. Если в q1 прочитана 1, записать 0, перейти в q2 и сдвинуться влево. R — вправо, S — остаться.</p></div></details>
     </div>
-    <div class="brief-right">
+    <div class="custom-setup">
       <form class="sandbox-form" on:submit|preventDefault={applyConfig}>
         <div class="sandbox-fields">
           <label class="sandbox-field"><span>Алфавит</span><input class="sandbox-input" bind:value={alphabetInput} aria-label="Символы алфавита" maxlength="24" spellcheck="false" autocomplete="off" /></label>
@@ -172,31 +173,41 @@
       {#if configMessage}<p class="sandbox-message" class:sandbox-error={configError} role="status">{configMessage}</p>{/if}
       {#if inputMessage}<p class="sandbox-message" role="status">{inputMessage}</p>{/if}
     </div>
-  </div>
 </section>
 
-<section class="band-stage" aria-label="Сцена своей машины">
-  <div class="stage-marker"><span>02 / Исполнение</span><h2>Машина</h2><p>{sim.q} · шаг {sim.steps}</p></div>
-  <div class="stage-content">
-    <TapeStage {sim} mood={machineMood} />
-    <div class="transport-deck"><div class="transport-inner">
-      <div class="t-controls"><button class="btn subtle" on:click={undo} disabled={!sim.undo.length}>← Назад</button><button class="btn primary" on:click={run} disabled={!timer && ['done', 'hang', 'loop'].includes(sim.status)}>{timer ? 'Пауза' : '▶ Пуск'}</button><button class="btn" on:click={doStep} disabled={['done', 'hang', 'loop'].includes(sim.status)}>Шаг →</button><button class="btn subtle" on:click={reset}>↺ Сброс</button></div>
-      <div class="t-readout" role="status" aria-live="polite"><span class="step-pill">{sim.q} · ШАГ {sim.steps}</span><span class="readout-msg" class:ok={sim.status === 'done'} class:bad={sim.status === 'hang' || sim.status === 'loop'}>{readout}</span></div>
-      <div class="speed-seg" role="group" aria-label="Скорость">{#each [[0.5, '0.5×'], [1, '1×'], [3, '3×'], [-1, 'Макс']] as item}<button class:on={speed === item[0]} on:click={() => speed = Number(item[0])}>{item[1]}</button>{/each}</div>
-    </div></div>
+<div class="notebook-workspace">
+{#snippet tapePanel()}
+<section class="notebook-machine" aria-label="Лента своей машины">
+  <div class="notebook-machine-title"><h2>Лента машины</h2><code>{word || 'λ'}</code></div>
+  <TapeStage {sim} mood={machineMood} note={notes.get(sim.q) ?? ''} />
+  <div class="notebook-transport">
+    <div class="t-controls">
+      <button class="btn subtle" on:click={undo} disabled={!sim.undo.length || !!timer}>↶ Назад</button>
+      <button class="btn primary" on:click={doStep} disabled={!!timer || ['done', 'hang', 'loop'].includes(sim.status)}>Шаг</button>
+      <button class="btn subtle" on:click={run} disabled={!timer && ['done', 'hang', 'loop'].includes(sim.status)}>{timer ? 'Пауза' : 'Пуск'}</button>
+      <button class="btn subtle" on:click={reset}>Сброс</button>
+      <select aria-label="Скорость исполнения" bind:value={speed}><option value={1}>1×</option><option value={3}>3×</option><option value={-1}>Макс.</option></select>
+    </div>
+    <div class="t-readout" role="status"><button class="journal-link" on:click={() => journal.showModal()} aria-haspopup="dialog">Шаг {sim.steps}</button><span class="readout-msg">{readout}</span></div>
   </div>
 </section>
+{/snippet}
 
-<section class="band-work"><div class="work-grid">
-  <div class="work-left">
-    <div class="section-bar"><h2>Команды машины</h2><div class="u-tabs" role="group" aria-label="Вид редактора">{#each ['matrix', 'list', 'code'] as mode}<button class="u-tab" class:on={editor === mode} on:click={() => setEditor(mode as 'matrix' | 'list' | 'code')}>{mode === 'matrix' ? 'Матрица (q × a)' : mode === 'list' ? 'Список правил' : 'Текст / код'}</button>{/each}</div></div>
+<section class="notebook-work">
+  <div class="notebook-program">
+    <div class="notebook-subhead"><h2>Таблица команд</h2><div class="u-tabs" role="group" aria-label="Вид редактора">{#each ['matrix', 'list', 'code'] as mode}<button class="u-tab" aria-pressed={editor === mode} on:click={() => setEditor(mode as 'matrix' | 'list' | 'code')}>{mode === 'matrix' ? 'Матрица' : mode === 'list' ? 'Список' : 'Текст'}</button>{/each}</div></div>
     {#key `${alphabet}:${states.length}`}<RuleEditor {level} {rules} activeRule={sim.lastRule} view={editor} onChange={changeRules} onView={setEditor} onHint={() => {}} onAssist={() => {}} />{/key}
   </div>
-  <div class="work-right">
-    <div class="section-bar"><h2>Лента и конфигурации</h2></div>
-    <div class="sandbox-result"><span>Текущее слово на ленте</span><div class="sandbox-output">{output || 'λ'}</div><small>{formatSteps(sim.steps)} · журнал до 400 конфигураций</small></div>
-    <div class="trace-list">{#each sim.hist as snapshot, i}<div class="trace-line" class:active={i === sim.hist.length - 1}><span>{String(i).padStart(3, '0')}</span><span>{cfgText(snapshot.t, snapshot.pos, snapshot.q)}</span></div>{/each}</div>
-    <button class="btn sm subtle sandbox-copy" on:click={copyLog}>Копировать журнал</button>
-    <p class="check-intro sandbox-save-note">Настройки, вход и программа сохраняются в этом браузере отдельно от прогресса уровней.</p>
+  <div class="notebook-check">
+    <div class="notebook-subhead"><h2>Содержимое ленты</h2></div>
+    <div class="sandbox-output">{output || 'λ'}</div>
   </div>
-</div></section>
+</section>
+{@render tapePanel()}
+</div>
+<StateNotes machine="custom-machine" {states} current={sim.q} onNote={(state, value) => notes = new Map(notes).set(state, value)} />
+<dialog class="notebook-dialog" bind:this={journal} aria-labelledby="customJournalTitle">
+  <div class="notebook-subhead"><h2 id="customJournalTitle">Журнал конфигураций</h2><button class="btn subtle" aria-label="Закрыть" on:click={() => journal.close()}>×</button></div>
+  <div class="trace-list">{#each sim.hist as snapshot, i}<div class="trace-line"><span>{i}</span><span>{cfgText(snapshot.t, snapshot.pos, snapshot.q)}</span></div>{/each}</div>
+  <button class="btn sm" on:click={copyLog}>Копировать журнал</button>
+</dialog>

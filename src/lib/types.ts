@@ -2,7 +2,7 @@ export type Move = 'L' | 'R' | 'S';
 export type Rule = [string, string, string, string, Move];
 export type TestCase = [string, string | null];
 export type LevelKind = 'build' | 'predict' | 'trace';
-export type LevelSection = 'course' | 'functions' | 'library';
+export type LevelSection = 'course' | 'functions' | 'library' | 'exam';
 
 export interface MultipleChoice {
   q: string;
@@ -80,4 +80,8 @@ export interface ProgressState {
   theme: 'light' | 'dark';
   editor: 'matrix' | 'list' | 'code';
   assisted: Record<string, boolean>;
+  examCurrent: number;
+  examDone: Record<string, boolean>;
+  examStates: Record<string, string[]>;
+  examSymbols: Record<string, string>;
 }

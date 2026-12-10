@@ -1,32 +1,41 @@
 // @ts-nocheck
+import type { Move, Rule } from './types';
+
 export const M = (() => {
   const B = '_';
 
-  function Builder(alphabet) {
-    this.alphabet = alphabet;
-    this.names = [];
-    this.rules = [];
-    this.q('start');
+  class Builder {
+    private names = ['start'];
+    private rules: Rule[] = [];
+
+    constructor(private alphabet: string) {}
+
+    private q(name: string) {
+      if (name !== 'HALT' && !this.names.includes(name)) this.names.push(name);
+    }
+
+    r(from: string, read: string, to: string, write = read, move: Move = 'S') {
+      this.q(from);
+      this.q(to);
+      this.rules.push([from, read, to, write, move]);
+    }
+
+    same(from: string, reads: string, to: string, move: Move) {
+      for (const symbol of reads) this.r(from, symbol, to, symbol, move);
+    }
+
+    finish() {
+      const ids = new Map(this.names.map((name, index) => [name, 'q' + (index + 1)]));
+      const states = [...ids.values()];
+      return {
+        alphabet: this.alphabet,
+        states,
+        stateNames: Object.fromEntries(this.names.map((name, index) => [states[index]!, name])),
+        solution: this.rules.map(([from, read, to, write, move]): Rule =>
+          [ids.get(from)!, read, to === 'HALT' ? 'q0' : ids.get(to)!, write, move])
+      };
+    }
   }
-  Builder.prototype.q = function(name) {
-    if (name !== 'HALT' && !this.names.includes(name)) this.names.push(name);
-    return name;
-  };
-  Builder.prototype.r = function(from, read, to, write = read, move = 'S') {
-    this.q(from); this.q(to);
-    this.rules.push([from, read, to, write, move]);
-  };
-  Builder.prototype.same = function(from, reads, to, move) {
-    [...reads].forEach(a => this.r(from, a, to, a, move));
-  };
-  Builder.prototype.finish = function() {
-    const ids = new Map(this.names.map((name, i) => [name, 'q' + (i + 1)]));
-    return {
-      alphabet: this.alphabet,
-      states: this.names.map(name => ids.get(name)),
-      solution: this.rules.map(r => [ids.get(r[0]), r[1], r[2] === 'HALT' ? 'q0' : ids.get(r[2]), r[3], r[4]])
-    };
-  };
 
   const digits = base => Array.from({length: base}, (_, i) => String(i)).join('');
   const valueOf = (word, base) => [...word].reduce((n, d) => n * base + Number(d), 0);

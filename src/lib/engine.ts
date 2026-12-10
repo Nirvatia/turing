@@ -34,15 +34,15 @@ export function cfgText(t: Map<number, string>, pos: number, q: string) {
   for (let i = lo; i <= hi; i++) out += (i === pos ? q : '') + sym(getCell(t, i));
   return out;
 }
-export function createSim(rules: Rule[], word: string, limit = 100000): Simulation {
+export function createSim(rules: Rule[], word: string, limit = 100000, start = 'q1'): Simulation {
   const tape = new Map<number, string>();
   [...word].forEach((c, i) => tape.set(i, c));
   const table = new Map<string, number>();
   rules.forEach((r, i) => { const key = `${r[0]}|${r[1]}`; if (!table.has(key)) table.set(key, i); });
   return {
-    rules, table, tape, limit, pos: 0, q: 'q1', steps: 0, status: 'idle', lastRule: -1,
-    lastMove: 'R', missing: null, hist: [{ t: new Map(tape), pos: 0, q: 'q1', rule: -1 }],
-    undo: [], seen: new Set([cfgKey(tape, 0, 'q1')]), loopReason: ''
+    rules, table, tape, limit, pos: 0, q: start, steps: 0, status: 'idle', lastRule: -1,
+    lastMove: 'R', missing: null, hist: [{ t: new Map(tape), pos: 0, q: start, rule: -1 }],
+    undo: [], seen: new Set([cfgKey(tape, 0, start)]), loopReason: ''
   };
 }
 export function stepSim(s: Simulation) {
@@ -50,7 +50,8 @@ export function stepSim(s: Simulation) {
   const a = getCell(s.tape, s.pos), idx = s.table.get(`${s.q}|${a}`);
   if (idx === undefined) { s.status = 'hang'; s.missing = [s.q, a]; return; }
   const r = s.rules[idx]; if (!r) return;
-  if (s.undo.length < 1500) s.undo.push({ pos: s.pos, q: s.q, prev: a, lastRule: s.lastRule, lastMove: s.lastMove });
+  if (s.undo.length === 1600) s.undo.splice(0, 100);
+  s.undo.push({ pos: s.pos, q: s.q, prev: a, lastRule: s.lastRule, lastMove: s.lastMove });
   s.tape.set(s.pos, r[3]); s.pos += dx(r[4]); s.q = r[2]; s.steps++; s.lastRule = idx;
   if (r[4] !== 'S') s.lastMove = r[4];
   if (s.hist.length < 400) s.hist.push({ t: new Map(s.tape), pos: s.pos, q: s.q, rule: idx });
@@ -63,13 +64,15 @@ export function stepSim(s: Simulation) {
 }
 export function undoSim(s: Simulation) {
   const u = s.undo.pop(); if (!u) return false;
+  if (s.loopReason !== 'repeat') s.seen.delete(cfgKey(s.tape, s.pos, s.q));
   s.tape.set(u.pos, u.prev); s.pos = u.pos; s.q = u.q; s.lastRule = u.lastRule; s.lastMove = u.lastMove;
   s.steps = Math.max(0, s.steps - 1); s.status = s.steps === 0 ? 'idle' : 'run'; s.missing = null;
-  if (s.hist.length > 1) s.hist.pop();
+  s.loopReason = '';
+  if (s.hist.length > s.steps + 1) s.hist.pop();
   return true;
 }
-export function runWord(rules: Rule[], word: string, expected?: string | null) {
-  const s = createSim(rules, word, expected === LOOP ? 20000 : 1000000);
+export function runWord(rules: Rule[], word: string, expected?: string | null, start = 'q1', limit = expected === LOOP ? 20000 : 1000000) {
+  const s = createSim(rules, word, limit, start);
   while (s.status === 'idle' || s.status === 'run') stepSim(s);
   return s;
 }
@@ -104,10 +107,10 @@ export function diagnose(s: Simulation, expected: string | null, word: string) {
   }
   return '';
 }
-export function verifyRules(rules: Rule[], level: Level): TestResult[] {
+export function verifyRules(rules: Rule[], level: Level, start = 'q1', limit?: number): TestResult[] {
   if (duplicates(rules).length) return level.tests.map(([input, expected]) => ({ input, expected, actual: '', ok: false, status: 'hang', steps: 0, tip: 'Для одной пары «состояние + символ» задано несколько команд.' }));
   return level.tests.map(([input, expected]) => {
-    const s = runWord(rules, input, expected), actual = contentOf(s.tape);
+    const s = runWord(rules, input, expected, start, limit), actual = contentOf(s.tape);
     const ok = expected == null ? s.status === 'done' : expected === LOOP ? s.status === 'loop' : s.status === 'done' && actual === expected;
     return { input, expected, actual, ok, status: s.status, steps: s.steps, tip: ok ? '' : diagnose(s, expected, input) };
   });
@@ -135,12 +138,15 @@ export function parseRules(text: string, level: Level) {
   const rules: Rule[] = [], errors: string[] = [], seen = new Set<string>();
   text.split(/\r?\n/).forEach((source, index) => {
     if (!source.trim()) return;
-    const parts = source.replace(/[₀-₉]/g, d => String('₀₁₂₃₄₅₆₇₈₉'.indexOf(d))).replace(/[λΛ]/g, BLANK).replace(/->|=>|→/g, ' ').trim().split(/[\s,;]+/).filter(Boolean);
+    const parts = source.replace(/->|=>|→/g, ' ').trim().split(/[\s,;]+/).filter(Boolean);
     const n = index + 1;
     if (parts.length !== 5) { errors.push(`Строка ${n}: нужно пять полей.`); return; }
-    const r = [parts[0]!.toLowerCase(), parts[1]!, parts[2]!.toLowerCase(), parts[3]!, parts[4]!.toUpperCase()] as Rule;
+    const normalizeDigits = (value: string) => value.replace(/[₀-₉]/g, d => String('₀₁₂₃₄₅₆₇₈₉'.indexOf(d)));
+    const state = (name: string) => level.states.includes(name) ? name : normalizeDigits(name).toLowerCase();
+    const symbol = (value: string) => /^[λΛ]$/u.test(value) ? BLANK : [...level.alphabet].includes(value) ? value : normalizeDigits(value);
+    const r = [state(parts[0]!), symbol(parts[1]!), state(parts[2]!), symbol(parts[3]!), parts[4]!.toUpperCase()] as Rule;
     if (!level.states.includes(r[0])) { errors.push(`Строка ${n}: состояние ${r[0]} недоступно.`); return; }
-    if (!level.alphabet.includes(r[1]) || !level.alphabet.includes(r[3])) { errors.push(`Строка ${n}: символ вне алфавита.`); return; }
+    if (![...level.alphabet].includes(r[1]) || ![...level.alphabet].includes(r[3])) { errors.push(`Строка ${n}: символ вне алфавита.`); return; }
     if (r[2] !== 'q0' && !level.states.includes(r[2])) { errors.push(`Строка ${n}: новое состояние ${r[2]} недоступно.`); return; }
     if (!['L', 'R', 'S'].includes(r[4])) { errors.push(`Строка ${n}: движение должно быть L, R или S.`); return; }
     const key = `${r[0]}|${r[1]}`;
