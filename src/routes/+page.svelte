@@ -3,6 +3,7 @@
   import { browser } from '$app/environment';
   import { LEVELS } from '$lib/levels';
   import { EXAM_CHECK_LIMIT, EXAM_LEVELS, type ExamLevel } from '$lib/exam';
+  import { PLAYBACK_SPEEDS, playbackDelay } from '$lib/playback';
   import { cfgText, createSim, diagnose, duplicates, LOOP, rulesToText, stepSim, sym, undoSim, verifyRules } from '$lib/engine';
   import type { Level, ProgressState, Rule, Simulation, Snapshot, TestResult } from '$lib/types';
   import RuleEditor from '$lib/RuleEditor.svelte';
@@ -75,7 +76,7 @@
   }
   function applyTheme(theme: 'light' | 'dark') {
     document.documentElement.dataset.theme = theme;
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'dark' ? '#1e2324' : '#f6f4eb');
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'dark' ? '#1e2324' : '#f4f1e9');
   }
   function canOpen(index: number) {
     return progress.freeMode || index === 1 || !!progress.done[LEVELS[index - 1]?.id ?? ''] || !!progress.done[LEVELS[index - 2]?.id ?? ''];
@@ -170,15 +171,20 @@
   function run() {
     if (timer) { stopRun(); return; }
     wakeHead();
-    const tick = () => {
-      const burst = speed === -1 ? 400 : 1;
-      let alive = true;
-      for (let i = 0; i < burst && alive; i++) alive = doStep();
-      sim = sim;
-      if (alive) timer = setTimeout(tick, speed === -1 ? 10 : speed === 3 ? 45 : speed === 1 ? 150 : 500);
-      else stopRun();
-    };
     tick();
+  }
+  function tick() {
+    const burst = speed === -1 ? 400 : 1;
+    let alive = true;
+    for (let i = 0; i < burst && alive; i++) alive = doStep();
+    if (alive) timer = setTimeout(tick, playbackDelay(speed));
+    else stopRun();
+  }
+  function changeSpeed(event: Event & { currentTarget: HTMLSelectElement }) {
+    speed = Number(event.currentTarget.value);
+    if (!timer) return;
+    clearTimeout(timer);
+    timer = setTimeout(tick, playbackDelay(speed));
   }
   function undo() { stopRun(); if (undoSim(sim)) { sim = sim; machineMood = ''; wakeHead(); } }
   function selectInput(index: number) { inputIdx = index; customWord = ''; traceSnapshot = null; resetSim(); }
@@ -235,7 +241,14 @@
   }
   function setEditor(next: 'matrix' | 'list' | 'code') { editor = next; progress.editor = next; saveProgress(); }
   function toggleTheme() {
-    progress.theme = progress.theme === 'dark' ? 'light' : 'dark'; applyTheme(progress.theme); saveProgress();
+    const update = () => {
+      progress.theme = progress.theme === 'dark' ? 'light' : 'dark';
+      applyTheme(progress.theme);
+      saveProgress();
+    };
+    if (document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      document.startViewTransition(update);
+    } else update();
   }
   function exportProgress() {
     const blob = new Blob([JSON.stringify(progress, null, 2)], { type: 'application/json' });
@@ -349,8 +362,8 @@
             <button class="btn primary" on:click={doStep} disabled={sim.q === '—' || sim.status === 'done' || sim.status === 'hang' || sim.status === 'loop' || !!timer}>Шаг</button>
             <button class="btn subtle" on:click={run} disabled={!timer && (sim.q === '—' || sim.status === 'done' || sim.status === 'hang' || sim.status === 'loop')}>{timer ? 'Пауза' : 'Пуск'}</button>
             <button class="btn subtle" on:click={resetSim}>Сброс</button>
-            <select aria-label="Скорость исполнения" bind:value={speed}>
-              <option value={1}>1×</option><option value={3}>3×</option><option value={-1}>Макс.</option>
+            <select aria-label="Скорость исполнения" value={speed} on:change={changeSpeed}>
+              {#each PLAYBACK_SPEEDS as mode}<option value={mode.value}>{mode.label}</option>{/each}
             </select>
           </div>
         {/if}
@@ -438,13 +451,13 @@
               <details class="solution-details exam-solution">
                 <summary>Эталон и доказательство</summary>
                 <ol class="proof-list">{#each exam.proof as step}<li>{step}</li>{/each}</ol>
-                <details>
+                <details class="reference-rules">
                   <summary>Таблица переходов эталона</summary>
                   <pre class="solution-text">{rulesToText(exam.solution)}</pre>
-                  <details>
-                    <summary>Имена состояний в алгоритме</summary>
-                    <dl class="state-key">{#each Object.entries(exam.stateNames) as [state, name]}<dt>{state}</dt><dd>{name}</dd>{/each}</dl>
-                  </details>
+                </details>
+                <details class="reference-states">
+                  <summary>Имена состояний в алгоритме</summary>
+                  <dl class="state-key">{#each Object.entries(exam.stateNames) as [state, name]}<dt>{state}</dt><dd>{name}</dd>{/each}</dl>
                 </details>
                 <button class="btn sm reference-load" on:click={() => loadReference(exam!)}>{confirmReference ? 'Заменить текущую программу эталоном' : 'Загрузить эталон в редактор'}</button>
                 {#if confirmReference}<button class="btn sm subtle" on:click={() => confirmReference = false}>Отмена</button>{/if}

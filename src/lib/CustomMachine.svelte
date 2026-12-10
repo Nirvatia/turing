@@ -5,6 +5,7 @@
   import RuleEditor from './RuleEditor.svelte';
   import TapeStage from './TapeStage.svelte';
   import StateNotes from './StateNotes.svelte';
+  import { PLAYBACK_SPEEDS, playbackDelay } from './playback';
 
   export let onToast: (text: string) => void = () => {};
   const KEY = 'turing-custom-machine-v1';
@@ -112,15 +113,20 @@
   function run() {
     if (timer) { stop(); return; }
     if (['done', 'hang', 'loop'].includes(sim.status)) { onToast('Сбросьте машину перед новым запуском.'); return; }
-    const tick = () => {
-      const burst = speed === -1 ? 400 : 1;
-      let alive = true;
-      for (let i = 0; i < burst && alive; i++) alive = doStep();
-      sim = sim;
-      if (alive) timer = setTimeout(tick, speed === -1 ? 10 : speed === 3 ? 45 : speed === 1 ? 150 : 500);
-      else stop();
-    };
     tick();
+  }
+  function tick() {
+    const burst = speed === -1 ? 400 : 1;
+    let alive = true;
+    for (let i = 0; i < burst && alive; i++) alive = doStep();
+    if (alive) timer = setTimeout(tick, playbackDelay(speed));
+    else stop();
+  }
+  function changeSpeed(event: Event & { currentTarget: HTMLSelectElement }) {
+    speed = Number(event.currentTarget.value);
+    if (!timer) return;
+    clearTimeout(timer);
+    timer = setTimeout(tick, playbackDelay(speed));
   }
   function undo() { if (undoSim(sim)) { sim = sim; machineMood = ''; } }
   function machineReadout(state: Simulation) {
@@ -186,7 +192,9 @@
       <button class="btn primary" on:click={doStep} disabled={!!timer || ['done', 'hang', 'loop'].includes(sim.status)}>Шаг</button>
       <button class="btn subtle" on:click={run} disabled={!timer && ['done', 'hang', 'loop'].includes(sim.status)}>{timer ? 'Пауза' : 'Пуск'}</button>
       <button class="btn subtle" on:click={reset}>Сброс</button>
-      <select aria-label="Скорость исполнения" bind:value={speed}><option value={1}>1×</option><option value={3}>3×</option><option value={-1}>Макс.</option></select>
+      <select aria-label="Скорость исполнения" value={speed} on:change={changeSpeed}>
+        {#each PLAYBACK_SPEEDS as mode}<option value={mode.value}>{mode.label}</option>{/each}
+      </select>
     </div>
     <div class="t-readout" role="status"><button class="journal-link" on:click={() => journal.showModal()} aria-haspopup="dialog">Шаг {sim.steps}</button><span class="readout-msg">{readout}</span></div>
   </div>

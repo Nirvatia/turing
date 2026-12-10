@@ -469,7 +469,7 @@ table.mx { width: 100%; border-collapse: separate; border-spacing: 0; border-top
 .u-tab.on::after { display: none; }
 .btn { border: 0; background: var(--stage); }
 .btn.subtle { background: transparent; }
-.btn:hover:not(:disabled) { background: var(--ink); color: var(--bg); border: 0; box-shadow: none; }
+.btn:hover:not(:disabled) { background: var(--ink); color: var(--bg); box-shadow: none; }
 .btn.primary:hover:not(:disabled), :root[data-theme="dark"] .btn.primary:hover:not(:disabled) { background: var(--cobalt); color: var(--signal-ink); box-shadow: none; }
 .speed-seg { border: 0; gap: 3px; background: transparent; }
 .speed-seg button { border: 0; background: var(--stage); }
@@ -477,9 +477,9 @@ table.mx { width: 100%; border-collapse: separate; border-spacing: 0; border-top
 .specimen-btn:hover { background: var(--surface); }
 .specimen-btn.on { background: var(--signal); color: var(--signal-ink); box-shadow: none; }
 .custom-loader { background: var(--stage); padding: 0 12px; }
-.custom-loader:focus-within { outline: 3px solid var(--focus); outline-offset: 2px; box-shadow: none; }
+.custom-loader:has(input:focus-visible) { outline: 2px solid var(--focus); outline-offset: -2px; box-shadow: none; }
 .sandbox-input { background: var(--stage); padding: 8px 10px; }
-.sandbox-input:focus { box-shadow: none; outline: 3px solid var(--focus); outline-offset: 2px; }
+.sandbox-input:focus-visible { box-shadow: none; outline: 2px solid var(--focus); outline-offset: -2px; }
 .quiz-item input, .trace-input, .drawer-search, .drawer-filter, .mx-popover select, .rlist select, .code-box {
   border: 0; background: var(--stage);
 }
