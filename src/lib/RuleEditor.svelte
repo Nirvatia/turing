@@ -5,6 +5,7 @@
   export let level: Level;
   export let rules: Rule[];
   export let activeRule = -1;
+  export let readOnly = false;
   export let view: 'matrix' | 'list' | 'code';
   export let onChange: (rules: Rule[]) => void;
   export let onView: (view: 'matrix' | 'list' | 'code') => void;
@@ -15,7 +16,7 @@
   let lastId = '', hintN = 0, confirmClear = false, confirmSolution = false;
   let code = '', codeErrors: string[] = [];
   let draft: [string, string, Move] = ['q1', '0', 'R'];
-  $: readonly = level.kind !== 'build';
+  $: readonly = readOnly || level.kind !== 'build';
   $: symbols = [...level.alphabet];
   $: stateOptions = [...level.states, 'q0'];
   $: duplicateKeys = duplicates(rules);
@@ -140,8 +141,8 @@
 <div class="utility-strip">
   {#if !readonly}
     {#if view === 'list'}<button class="btn sm" on:click={() => onChange([...rules, [level.states[0]!, BLANK, 'q0', BLANK, 'S']])}>+ Команда</button>{/if}
-    <button class="btn sm subtle" on:click={copyRules}>Копировать</button>
   {/if}
+  {#if !readonly || readOnly}<button class="btn sm subtle" on:click={copyRules}>Копировать</button>{/if}
   {#if level.hints.length}
     <button class="btn sm subtle" disabled={hintN >= level.hints.length} on:click={() => { hintN++; onHint(); }}>Подсказка {hintN + 1}/{level.hints.length}</button>
   {/if}

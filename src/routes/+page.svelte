@@ -3,6 +3,7 @@
   import { browser } from '$app/environment';
   import { LEVELS } from '$lib/levels';
   import { EXAM_CHECK_LIMIT, EXAM_LEVELS, type ExamLevel } from '$lib/exam';
+  import { algorithmLevel, UNARY_ALGORITHMS, type AlgorithmLevel } from '$lib/unary-algorithms';
   import { PLAYBACK_SPEEDS, playbackDelay } from '$lib/playback';
   import { cfgText, createSim, diagnose, duplicates, LOOP, rulesToText, stepSim, sym, undoSim, verifyRules } from '$lib/engine';
   import type { Level, ProgressState, Rule, Simulation, Snapshot, TestResult } from '$lib/types';
@@ -29,8 +30,11 @@
   let timer: ReturnType<typeof setTimeout> | null = null;
   let editor: 'matrix' | 'list' | 'code' = 'matrix';
   let results: TestResult[] = [], completed = false, mapOpen = false, refOpen = false;
-  let workspace: 'course' | 'exam' | 'custom' = 'course';
-  let examCatalog: HTMLDialogElement, journal: HTMLDialogElement, tapePanelElement: HTMLElement;
+  const workspaceHash = { course: '#course', exam: '#exam', algorithms: '#algorithms', custom: '#free' } as const;
+  let workspace: keyof typeof workspaceHash = 'course';
+  let examCatalog: HTMLDialogElement, algorithmCatalog: HTMLDialogElement, journal: HTMLDialogElement, tapePanelElement: HTMLElement;
+  let selectedAlgorithm = UNARY_ALGORITHMS[0]!;
+  let unaryEncoding: 'n' | 'n+1' = 'n+1';
   let stateName = '', symbolName = '', setupMessage = '';
   let confirmReference = false;
   let notes = new Map<string, string>();
@@ -39,13 +43,15 @@
   $: doneCount = Object.keys(progress.done).length;
   $: examCount = Object.values(progress.examDone).filter(Boolean).length;
   $: exam = workspace === 'exam' ? level as ExamLevel : null;
+  $: demo = workspace === 'algorithms' ? level as AlgorithmLevel : null;
+  $: relatedAlgorithm = exam ? UNARY_ALGORITHMS.find(item => item.exam === exam?.index) : undefined;
   $: editorLevel = workspace === 'exam' ? {
     ...level, solution: [], states: progress.examStates[level.id] ?? [],
     alphabet: level.alphabet + (progress.examSymbols[level.id] ?? '')
   } : level;
   $: rank = [...ranks].reverse().find(([min]) => progress.xp >= min)?.[1] ?? 'Стажёр';
   $: displaySim = traceSnapshot ? { ...sim, tape: traceSnapshot.t, pos: traceSnapshot.pos, q: traceSnapshot.q, steps: traceIndex, lastRule: traceSnapshot.rule, status: traceSnapshot.q === 'q0' ? 'done' : 'run' } as Simulation : sim;
-  $: readout = machineReadout(displaySim, currentExpected(inputIdx, level), currentWord(inputIdx, level, loadedWord));
+  $: readout = machineReadout(displaySim, currentExpected(inputIdx, level), currentWord(inputIdx, level, loadedWord), !!demo);
   $: if (browser) document.body.style.overflow = mapOpen || refOpen ? 'hidden' : '';
 
   function cloneRules(value: Rule[]) { return value.map(r => r.slice() as Rule); }
@@ -91,20 +97,38 @@
     activateLevel(EXAM_LEVELS[index - 1] ?? EXAM_LEVELS[0]!);
     examCatalog?.close();
   }
+  function openAlgorithm(item = selectedAlgorithm) {
+    selectedAlgorithm = item;
+    activateLevel(algorithmLevel(item, unaryEncoding));
+    algorithmCatalog?.close();
+  }
+  function openRelatedAlgorithm(item: typeof selectedAlgorithm) {
+    selectedAlgorithm = item;
+    unaryEncoding = 'n';
+    setWorkspace('algorithms');
+  }
+  function openRelatedExam(index: number) {
+    progress.examCurrent = index;
+    setWorkspace('exam');
+  }
   function activateLevel(target: Level) {
     if (level.id !== target.id) notes = new Map();
     stopRun(); level = target; inputIdx = 0; customWord = ''; results = []; hintsUsed = 0; lastXpGain = 0;
     traceSnapshot = null; traceIndex = 0; machineMood = ''; setupMessage = ''; stateName = ''; symbolName = '';
     confirmReference = false; loadedWord = '';
-    if (target.section === 'exam') {
+    if (target.section === 'algorithms') {
+      completed = false;
+    } else if (target.section === 'exam') {
       progress.examCurrent = target.index;
       completed = !!progress.examDone[target.id];
     } else {
       progress.current = target.index;
       completed = !!progress.done[target.id];
     }
-    rules = cloneRules(progress.rules[level.id] ?? level.start ?? (level.kind === 'build' ? [] : level.rules ?? []));
-    resetSim(); saveProgress(); mapOpen = false;
+    rules = cloneRules(target.section === 'algorithms' ? target.solution :
+      progress.rules[level.id] ?? level.start ?? (level.kind === 'build' ? [] : level.rules ?? []));
+    resetSim(); mapOpen = false;
+    if (target.section !== 'algorithms') saveProgress();
     window.scrollTo({ top: 0, behavior: 'instant' });
   }
   function resetSim() {
@@ -119,12 +143,14 @@
   function setWorkspace(next: typeof workspace) {
     if (next === workspace) return;
     stopRun(); mapOpen = false; workspace = next;
-    window.history.replaceState(window.history.state, '', next === 'course' ? '#course' : next === 'exam' ? '#exam' : '#free');
+    window.history.replaceState(window.history.state, '', workspaceHash[next]);
     if (next === 'exam') openExam(progress.examCurrent);
+    if (next === 'algorithms') openAlgorithm();
     if (next === 'course') openLevel(progress.current);
   }
   function openCatalog() {
     if (workspace === 'exam') { examCatalog.showModal(); return; }
+    if (workspace === 'algorithms') { algorithmCatalog.showModal(); return; }
     if (workspace === 'custom') setWorkspace('course');
     mapOpen = true;
   }
@@ -189,7 +215,16 @@
   function undo() { stopRun(); if (undoSim(sim)) { sim = sim; machineMood = ''; wakeHead(); } }
   function selectInput(index: number) { inputIdx = index; customWord = ''; traceSnapshot = null; resetSim(); }
   function loadCustom() {
-    const word = customWord.trim();
+    const text = customWord.trim();
+    const word = demo && text === 'λ' ? '' : text;
+    if (demo) {
+      if (word.length > 80 || !demo.inputPattern.test(word)) {
+        showToast(demo.algorithm.positiveDivisor ? 'Введите до 80 символов в формате x*y. Делитель должен быть больше нуля.' : 'Проверьте кодировку и длину входа. На ленте может быть до 80 символов.');
+        return;
+      }
+      inputIdx = -1; loadedWord = word; resetSim();
+      return;
+    }
     if (workspace === 'exam' && !(level as ExamLevel).inputPattern.test(word)) {
       showToast('Проверьте формат входа в условии задачи.'); return;
     }
@@ -225,7 +260,7 @@
     toastText = text;
     setTimeout(() => { if (toastText === text) toastText = ''; }, 3200);
   }
-  function machineReadout(s: Simulation, expected: string | null, word: string) {
+  function machineReadout(s: Simulation, expected: string | null, word: string, demonstration: boolean) {
     if (s.q === '—') return 'Добавьте начальное состояние';
     if (s.status === 'idle') return `Под головкой ${sym(s.tape.get(s.pos) ?? '_')}`;
     if (s.status === 'hang') return diagnose(s, expected, word);
@@ -234,7 +269,7 @@
       const got = cfgText(s.tape, s.pos, s.q);
       if (expected == null) return `Остановка в q0 за ${s.steps} шагов. Конфигурация: ${got}`;
       const tip = diagnose(s, expected, word);
-      return tip || `Ответ совпадает за ${s.steps} шагов. Теперь можно проверить все входы.`;
+      return tip || `Ответ совпадает за ${s.steps} шагов.${demonstration ? '' : ' Теперь можно проверить все входы.'}`;
     }
     const r = rules[s.lastRule];
     return r ? `Шаг ${s.steps}: ${r[0]}, ${sym(r[1])} → ${r[2]}, ${sym(r[3])}, ${r[4]}` : `Шаг ${s.steps}`;
@@ -267,7 +302,7 @@
   function keyboard(event: KeyboardEvent) {
     if (event.key === 'Escape') { mapOpen = false; refOpen = false; return; }
     if (workspace === 'custom' || document.querySelector('dialog[open]') || mapOpen || refOpen) return;
-    if (event.ctrlKey && event.key === 'Enter') { event.preventDefault(); if (level.kind === 'build') verify(); return; }
+    if (event.ctrlKey && event.key === 'Enter') { event.preventDefault(); if (level.kind === 'build' && !demo) verify(); return; }
     if (event.ctrlKey || event.metaKey || event.altKey || (event.target as HTMLElement).closest('input,textarea,select,button')) return;
     if (event.code === 'Space' && level.kind !== 'trace') { event.preventDefault(); if (event.shiftKey) undo(); else doStep(); }
     if (event.code === 'KeyR') { event.preventDefault(); resetSim(); }
@@ -276,6 +311,7 @@
     loadProgress();
     if (location.hash === '#exam') setWorkspace('exam');
     else if (location.hash === '#free') setWorkspace('custom');
+    else if (location.hash === '#algorithms') setWorkspace('algorithms');
     else openLevel(Math.min(100, Math.max(1, progress.current)));
     const pointer = () => wakeHead();
     const sleep = window.setInterval(() => {
@@ -293,6 +329,7 @@
   <nav class="notebook-nav" aria-label="Разделы тетради">
     <button aria-current={workspace === 'course' ? 'page' : undefined} on:click={() => setWorkspace('course')}>Учебная башня</button>
     <button aria-current={workspace === 'exam' ? 'page' : undefined} on:click={() => setWorkspace('exam')}>Экзамен</button>
+    <button aria-current={workspace === 'algorithms' ? 'page' : undefined} on:click={() => setWorkspace('algorithms')}>Алгоритмы</button>
     <button aria-current={workspace === 'custom' ? 'page' : undefined} on:click={() => setWorkspace('custom')}>Своя машина</button>
   </nav>
   <div class="notebook-tools">
@@ -312,6 +349,8 @@
         {#if exam}
           <button on:click={openCatalog} aria-haspopup="dialog">Задача {level.index} из {EXAM_LEVELS.length} <i class="notebook-chevron" aria-hidden="true"></i></button>
           <span>{examCount} решено</span>
+        {:else if demo}
+          <button on:click={openCatalog} aria-haspopup="dialog">Выбрать алгоритм <i class="notebook-chevron" aria-hidden="true"></i></button>
         {:else}
           <button on:click={openCatalog} aria-haspopup="dialog">Уровень {level.index} из {LEVELS.length} <i class="notebook-chevron" aria-hidden="true"></i></button>
           <span title={rank + ' · ' + progress.xp + ' XP'}>{doneCount} пройдено</span>
@@ -320,8 +359,18 @@
       <h1 id="task-title" tabindex="-1">{level.title}</h1>
       <p class="task-goal">{@html level.goal}</p>
       {#if exam?.source}<p class="task-source">Пункт {exam.source} с фотографии</p>{/if}
+      {#if relatedAlgorithm}
+        <button class="algorithm-link" on:click={() => openRelatedAlgorithm(relatedAlgorithm!)}>Разобрать алгоритм по шагам</button>
+      {/if}
       {#if level.warning}<p class="task-warning">{level.warning}</p>{/if}
-      {#if !exam}
+      {#if demo}
+        <label class="algorithm-encoding">Унарная кодировка
+          <select value={unaryEncoding} on:change={e => { unaryEncoding = e.currentTarget.value === 'n' ? 'n' : 'n+1'; openAlgorithm(); }}>
+            <option value="n+1">n + 1 черт</option>
+            <option value="n">n черт</option>
+          </select>
+        </label>
+      {:else if !exam}
         <details class="theory-details">
           <summary>Идея и разбор</summary>
           <div class="theory-body">
@@ -333,7 +382,7 @@
       {/if}
     </div>
     {#if level.kind === 'build' && inputIdx !== -1}
-      <aside class="task-specimen"><small>Вход и результат</small><code>{currentWord(inputIdx, level)} → {currentExpected(inputIdx, level) || 'λ'}</code></aside>
+      <aside class="task-specimen"><small>{demo?.exampleLabels[inputIdx] ?? 'Вход и результат'}</small><code>{currentWord(inputIdx, level) || 'λ'} → {currentExpected(inputIdx, level) || 'λ'}</code></aside>
     {/if}
   </section>
 
@@ -346,7 +395,7 @@
           <label class="example-picker">
             <span>Вход</span>
             <select aria-label="Пример для ленты" value={inputIdx} on:change={e => selectInput(Number(e.currentTarget.value))}>
-              {#if inputIdx === -1}<option value={-1}>{loadedWord}</option>{/if}
+              {#if inputIdx === -1}<option value={-1}>{loadedWord || 'λ'}</option>{/if}
               {#each (level.kind === 'build' ? level.tests.map(([input]) => input) : level.items ?? []) as input, i}
                 <option value={i}>{i + 1} · {input || 'λ'}</option>
               {/each}
@@ -370,6 +419,7 @@
         <div class="t-readout" role="status">
           <button class="journal-link" on:click={() => journal.showModal()} aria-haspopup="dialog">Шаг {displaySim.steps}</button>
           <span class="readout-msg">{level.kind === 'trace' ? 'Вводите следующую конфигурацию' : readout}</span>
+          {#if demo?.stateNotes[displaySim.q]}<span class="algorithm-phase">{demo.stateNotes[displaySim.q]}</span>{/if}
         </div>
       </div>
     </section>
@@ -401,19 +451,37 @@
         {/if}
         {#if editorLevel.states.length}
           {#key level.id}
-            <RuleEditor level={editorLevel} {rules} activeRule={displaySim.lastRule} view={editor} onChange={changeRules} onView={setEditor} onHint={() => hintsUsed++} onAssist={setAssisted} />
+            <RuleEditor level={editorLevel} {rules} readOnly={!!demo} activeRule={displaySim.lastRule} view={editor} onChange={changeRules} onView={setEditor} onHint={() => hintsUsed++} onAssist={setAssisted} />
           {/key}
         {:else}
           <p class="empty-program">Первое добавленное состояние станет начальным. Для остановки используется q0.</p>
         {/if}
       </section>
 
-      <section class="notebook-check" aria-label={level.kind === 'trace' ? 'Конфигурации' : 'Проверка'}>
+      <section class="notebook-check" aria-label={demo ? 'Разбор алгоритма' : level.kind === 'trace' ? 'Конфигурации' : 'Проверка'}>
         <div class="notebook-subhead">
-          <h2>{level.kind === 'trace' ? 'Конфигурации' : 'Проверка'}</h2>
-          {#if level.kind === 'build'}<span class="test-count"><strong>{results.filter(result => result.ok).length}</strong> / {level.tests.length}</span>{/if}
+          <h2>{demo ? 'Идея алгоритма' : level.kind === 'trace' ? 'Конфигурации' : 'Проверка'}</h2>
+          {#if !demo && level.kind === 'build'}<span class="test-count"><strong>{results.filter(result => result.ok).length}</strong> / {level.tests.length}</span>{/if}
         </div>
-        {#if level.kind === 'predict'}
+        {#if demo}
+          {#if unaryEncoding === 'n+1'}
+            <p class="algorithm-encoding-note">Перед вычислением машина убирает по одной черте из каждого входного числа. На выходе она добавляет по одной черте к каждому числу результата.</p>
+          {/if}
+          <ol class="proof-list">{#each demo.plan as step}<li>{step}</li>{/each}</ol>
+          {#key demo.id}
+            <details class="solution-details"><summary>Почему алгоритм работает</summary><p>{demo.algorithm.invariant}</p></details>
+            <details class="reference-states"><summary>Имена состояний в алгоритме</summary>
+              <dl class="state-key">{#each Object.entries(demo.stateNames) as [state, name]}
+                <dt>{state}</dt><dd>{name.replace(/^core:/, '')}{#if demo.stateNotes[state]} <span>· {demo.stateNotes[state]}</span>{/if}</dd>
+              {/each}</dl>
+            </details>
+          {/key}
+          <form class="custom-loader" on:submit|preventDefault={loadCustom}>
+            <input bind:value={customWord} placeholder="Свой унарный вход…" autocomplete="off" spellcheck="false" aria-label="Свой унарный вход" />
+            <button type="submit">Загрузить</button>
+          </form>
+          {#if demo.algorithm.exam}<button class="algorithm-link" on:click={() => openRelatedExam(demo!.algorithm.exam!)}>Попробовать на экзамене</button>{/if}
+        {:else if level.kind === 'predict'}
           {#key level.id}<Quiz {level} rules={level.rules ?? []} onComplete={markDone} />{/key}
         {:else if level.kind === 'trace'}
           {#key level.id}<TraceExercise {level} onSnapshot={onTraceSnapshot} onComplete={markDone} />{/key}
@@ -489,6 +557,14 @@
       </button></li>
     {/each}
   </ol>
+</dialog>
+<dialog class="notebook-dialog" bind:this={algorithmCatalog} aria-labelledby="algorithmTitle">
+  <div class="notebook-subhead"><h2 id="algorithmTitle">Унарные алгоритмы</h2><button class="btn subtle" aria-label="Закрыть" on:click={() => algorithmCatalog.close()}>×</button></div>
+  <ul class="exam-catalog algorithm-catalog">
+    {#each UNARY_ALGORITHMS as item (item.id)}
+      <li><button aria-current={item.id === selectedAlgorithm.id ? 'page' : undefined} on:click={() => openAlgorithm(item)}><span>{item.title}</span><small>{item.formula}</small></button></li>
+    {/each}
+  </ul>
 </dialog>
 <dialog class="notebook-dialog" bind:this={journal} aria-labelledby="journalTitle">
   <div class="notebook-subhead"><h2 id="journalTitle">Журнал конфигураций</h2><button class="btn subtle" aria-label="Закрыть" on:click={() => journal.close()}>×</button></div>

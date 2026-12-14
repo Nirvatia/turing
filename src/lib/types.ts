@@ -2,7 +2,7 @@ export type Move = 'L' | 'R' | 'S';
 export type Rule = [string, string, string, string, Move];
 export type TestCase = [string, string | null];
 export type LevelKind = 'build' | 'predict' | 'trace';
-export type LevelSection = 'course' | 'functions' | 'library' | 'exam';
+export type LevelSection = 'course' | 'functions' | 'library' | 'exam' | 'algorithms';
 
 export interface MultipleChoice {
   q: string;

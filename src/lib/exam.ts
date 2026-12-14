@@ -17,7 +17,7 @@ const blank = '_';
 const unit = '|';
 const pairs: Pair[] = [[5, 2], [0, 0], [0, 4], [4, 0], [3, 3], [2, 5], [12, 4], [13, 7], [8, 3], [16, 1]];
 
-function unaryAbs(weight: number): Machine {
+export function unaryAbs(weight: number): Machine {
   const b = new M.Builder('_|*ab#');
   b.same('start', '|', 'start', 'R');
   b.r('start', '*', 'takeY', '*', 'R');
@@ -60,7 +60,7 @@ function unaryAbs(weight: number): Machine {
   return b.finish();
 }
 
-function unaryQuotients(left: number, right: number, ceil: boolean): Machine {
+export function unaryQuotients(left: number, right: number, ceil: boolean): Machine {
   const b = new M.Builder('_|*x#');
   b.same('start', '|*', 'start', 'R');
   b.r('start', blank, 'homeX0', '#', 'L');
